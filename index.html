@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<!--
+  JNFAM KPI Manager
+  © 2025–2026 Young Tai Kang. All rights reserved. Unauthorized use, copying, modification, or distribution without the written permission of Young Tai Kang is prohibited.
+-->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JNFAM KPI Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{
+  --bg:#f4f6fa; --card:#ffffff; --ink:#0f172a; --ink2:#475569; --ink3:#94a3b8; --line:#e2e8f0; --line2:#eef2f7;
+  --brand:#1d3f8f; --brand2:#2f5fd0; --brandSoft:#eaf0fd;
+  --met:#16a34a; --near:#65a30d; --below:#d97706; --act:#dc2626; --na:#94a3b8;
+  --metSoft:#dcfce7; --nearSoft:#ecfccb; --belowSoft:#fef3c7; --actSoft:#fee2e2;
+  --input:#fffbeb; --inputLine:#fcd34d;
+  --r:14px; --shadow:0 1px 2px rgba(15,23,42,.05),0 4px 14px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+.num,td.n,.tab{font-variant-numeric:tabular-nums}
+/* header */
+header{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line)}
+.hwrap{max-width:1400px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.2px}
+.logo .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-size:13px}
+.logo small{display:block;font-weight:500;font-size:11px;color:var(--ink3);margin-top:-2px}
+.hctl{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hctl label{font-size:12px;color:var(--ink2)}
+select,input:not([type]),input[type=text],input[type=number],input[type=date],input[type=email],textarea{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px var(--brandSoft)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 11px;cursor:pointer;font-weight:600;font-size:12px;color:var(--ink2)}
+.seg button.on{background:var(--brand);color:#fff}
+nav{max-width:1400px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;background:none;padding:10px 14px;cursor:pointer;font-weight:600;color:var(--ink2);border-bottom:2.5px solid transparent;white-space:nowrap}
+nav button.on{color:var(--brand);border-bottom-color:var(--brand)}
+main{max-width:1400px;margin:0 auto;padding:20px}
+/* generic */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:18px}
+h2{font-size:18px;margin:0 0 4px;letter-spacing:-.3px}
+h3{font-size:15px;margin:0 0 10px}
+.sub{color:var(--ink2);font-size:13px}
+.muted{color:var(--ink3)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;gap:16px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;font-weight:600;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:var(--ink3)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pri:hover{background:var(--brand2)}
+.btn.danger{color:var(--act);border-color:#fecaca}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.ghost{border-color:transparent;background:transparent}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.chip.met{background:var(--metSoft);color:#166534}.chip.near{background:var(--nearSoft);color:#3f6212}
+.chip.below{background:var(--belowSoft);color:#92400e}.chip.act{background:var(--actSoft);color:#991b1b}
+.chip.none{background:#f1f5f9;color:#64748b}.chip.blue{background:var(--brandSoft);color:var(--brand)}
+.chip.warn{background:#fff7ed;color:#c2410c}
+.cyc{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:5px;letter-spacing:.3px}
+.cyc.M{background:#e0f2fe;color:#075985}.cyc.Q{background:#ede9fe;color:#5b21b6}.cyc.Y{background:#fce7f3;color:#9d174d}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
+th{font-size:11.5px;color:var(--ink2);font-weight:700;background:#f8fafc;position:sticky;top:0}
+td.n,th.n{text-align:right}
+.tblwrap{overflow-x:auto}
+/* dashboard */
+.hero{display:grid;grid-template-columns:300px 1fr;gap:16px}
+.ringbox{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:18px}
+.stat{background:#f8fafc;border:1px solid var(--line2);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:26px;font-weight:800;letter-spacing:-.5px}
+.stat span{font-size:12px;color:var(--ink2)}
+.depts{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.dcard{padding:16px;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.dcard:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(15,23,42,.09)}
+.dtop{display:flex;gap:14px;align-items:center}
+.dname{font-weight:800;font-size:16px}
+.kbar{display:grid;grid-template-columns:82px 1fr 52px;gap:8px;align-items:center;font-size:12px;margin-top:6px}
+.kbar .track{height:8px;background:#f1f5f9;border-radius:6px;overflow:hidden;position:relative}
+.kbar .fill{height:100%;border-radius:6px}
+.kbar .code{font-weight:700;color:var(--ink2)}
+.cov{height:5px;background:#f1f5f9;border-radius:4px;overflow:hidden;margin-top:4px}
+.cov i{display:block;height:100%;background:var(--brand2)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.heat td{padding:0;border:1px solid #fff;text-align:center;font-size:11px;font-weight:700;height:30px;min-width:44px}
+.heat td.lab{text-align:left;padding:0 10px;font-weight:600;background:#fff;min-width:240px;white-space:nowrap}
+.heat th{text-align:center;background:#fff}
+/* entry */
+.kcard{margin-bottom:16px;overflow:hidden}
+.khead{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.khead .t{font-weight:800;font-size:15px}
+.kmeta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:3px}
+.kmeta b{color:var(--ink)}
+.kdef{font-size:12px;color:var(--ink2);padding:8px 16px;background:#fafbfd;border-bottom:1px solid var(--line2)}
+input.cell{width:120px;text-align:right;background:var(--input);border:1px solid var(--inputLine);padding:5px 8px;border-radius:6px}
+input.note{width:100%;min-width:160px;background:var(--input);border:1px solid var(--inputLine);padding:5px 8px;border-radius:6px}
+tr.future td{opacity:.5}
+tr.ytd td{background:#f8fafc;font-weight:700;border-top:2px solid var(--line)}
+.formula{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:12px;background:#f8fafc;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;line-height:1.75;white-space:pre-wrap}
+.formula .v{color:var(--brand);font-weight:700}
+.formula .k{color:var(--ink3)}
+/* calc */
+.step{display:grid;grid-template-columns:26px 1fr;gap:10px;margin:10px 0}
+.step .no{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center;font-size:12px}
+.method{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.method .card{padding:14px}
+.method h4{margin:0 0 6px;font-size:13.5px}
+details.kd{border-top:1px solid var(--line2)}
+details.kd summary{cursor:pointer;padding:10px 4px;list-style:none;display:flex;gap:10px;align-items:center}
+details.kd summary::-webkit-details-marker{display:none}
+details.kd summary:before{content:'▸';color:var(--ink3);transition:transform .15s}
+details.kd[open] summary:before{transform:rotate(90deg)}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.mask.on{display:flex}
+.modal{background:#fff;border-radius:16px;width:min(860px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal .mh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.modal .mh h3{margin:0}
+.modal .mb{padding:18px 20px;max-height:70vh;overflow:auto}
+.modal .mf{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px}
+.fgrid .full{grid-column:1/-1}
+.f label{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%}
+.f .hint{font-size:11.5px;color:var(--ink3);margin-top:3px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:10px;z-index:90;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.banner{background:linear-gradient(90deg,#eef4ff,#f8fbff);border:1px solid #c7d7fb;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.wsum{font-weight:800}
+.wsum.ok{color:var(--met)}.wsum.bad{color:var(--act)}
+footer{max-width:1400px;margin:10px auto 30px;padding:0 20px;color:var(--ink3);font-size:11.5px;text-align:center}
+.empty{padding:40px;text-align:center;color:var(--ink3)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}
+  .split{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}
+  main{padding:14px}.hwrap{padding:10px 14px}
+}
+/* login / connection */
+.login{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+.login.on{display:flex}
+.login .box{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:34px 30px;width:min(420px,100%);text-align:center}
+.login .mark{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-weight:800;margin:0 auto 14px}
+.login .err{color:var(--act);font-size:12.5px;margin-top:12px;word-break:break-word}
+.msbtn{display:inline-flex;gap:10px;align-items:center;justify-content:center;width:100%;margin-top:18px;padding:11px 14px;border:1px solid #8c8c8c;border-radius:8px;background:#fff;font-weight:700;cursor:pointer}
+.msbtn:hover{background:#f8fafc}
+.conn{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--na)}
+.conn.on i{background:var(--met)}.conn.off i{background:var(--act)}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="logo"><div class="mark">KPI</div><div><span id="appTitle">JNFAM KPI</span><small id="appSub"></small></div></div>
+    <div class="hctl">
+      <label id="lblYear"></label><select id="selYear"></select>
+      <label id="lblThrough"></label><select id="selThrough"></select>
+      <label id="lblOwnerF"></label><select id="selOwner"></select>
+      <div class="seg" id="langSeg"><button data-l="ko">한국어</button><button data-l="en">EN</button></div>
+      <span id="userBox" class="row" style="gap:6px"></span>
+    </div>
+  </div>
+  <nav id="tabs"></nav>
+</header>
+<main id="view"></main>
+<footer id="copy">© 2025–2026 Young Tai Kang. All rights reserved. Unauthorized use, copying, modification, or distribution without the written permission of Young Tai Kang is prohibited.</footer>
+
+<div class="login" id="login"><div class="box">
+  <div class="mark">KPI</div>
+  <div style="font-weight:800;font-size:19px">JNFAM KPI Manager</div>
+  <div class="sub" id="loginSub" style="margin-top:4px">회사 Microsoft 365 계정으로 로그인하세요<br><span class="muted">Sign in with your company Microsoft 365 account</span></div>
+  <button class="msbtn" data-act="login"><svg width="18" height="18" viewBox="0 0 21 21"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>Microsoft 365 로그인 / Sign in</button>
+  <div class="err" id="loginErr"></div>
+  <div class="muted" style="font-size:10.5px;margin-top:18px">© 2025–2026 Young Tai Kang. All rights reserved. Unauthorized use, copying, modification, or distribution without the written permission of Young Tai Kang is prohibited.</div>
+</div></div>
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileXlsx" accept=".xlsx,.xls" hidden>
+<input type="file" id="fileJson" accept=".json" hidden>
+
+<script>
+/* © 2025–2026 Young Tai Kang. All rights reserved. Unauthorized use, copying, modification, or distribution without the written permission of Young Tai Kang is prohibited. */
+'use strict';
+
+/* ============================================================
+   0. FIREBASE CONFIG  ← Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹) 값을 붙여넣으세요
+      apiKey가 비어 있으면 로컬 모드(이 브라우저에만 저장)로 동작합니다.
+   ============================================================ */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyA-dV4JIwS01_35bVMQ0pbRFV8XoYliC2U",
+  authDomain:"jnfam-kpi.firebaseapp.com",
+  databaseURL:"https://jnfam-kpi-default-rtdb.firebaseio.com",
+  projectId:"jnfam-kpi",
+  storageBucket:"jnfam-kpi.firebasestorage.app",
+  messagingSenderId:"15522961933",
+  appId:"1:15522961933:web:d1c2ce70968876124d1344"
+};
+const MS_TENANT='jnfam.onmicrosoft.com';   // M365 테넌트 (회사 계정만 로그인)
+const DB_ROOT='kpi';                         // Realtime Database 최상위 경로
+
+/* ============================================================
+   1. STORAGE ADAPTER
+   ============================================================ */
+const STORE_KEY='jnfam_kpi_v1';
+const Store={
+  load(){try{const s=localStorage.getItem(STORE_KEY);return s?JSON.parse(s):null}catch(e){return null}},
+  save(st){try{localStorage.setItem(STORE_KEY,JSON.stringify(st))}catch(e){toast('저장 실패 / Save failed')}}
+};
+
+/* ============================================================
+   2. I18N
+   ============================================================ */
+const I={
+ko:{appSub:'부서별 KPI 평가 · 계산 근거 공개',year:'연도',through:'기준월',ownerF:'담당자',all:'전체',
+ tabDash:'대시보드',tabEntry:'실적 입력',tabCalc:'계산 근거',tabSetup:'KPI 관리',tabPeople:'담당자',tabData:'설정·데이터',
+ company:'전사 KPI 점수',companyNote:'부서 점수 × 부서 가중치의 가중평균',kpiCount:'평가 KPI',coverage:'데이터 입력률',metCount:'목표 달성 KPI',actCount:'조치 필요 KPI',missingCount:'미입력 기간',
+ deptScores:'부서별 점수',trend:'누적(YTD) 점수 추이',trendNote:'각 월을 기준월로 했을 때의 누적 점수',heat:'KPI × 기간 히트맵',heatNote:'각 칸 = 해당 기간 단독 실적의 KPI 점수 (월간은 매월, 분기는 분기말, 연간은 12월 칸)',
+ score:'점수',weight:'가중치',target:'목표',actual:'실적',attain:'달성률',points:'KPI 점수',wpoints:'가중 점수',status:'상태',owner:'담당자',cycle:'주기',dir:'방향',unit:'단위',
+ higher:'높을수록 좋음',lower:'낮을수록 좋음',M:'월간',Q:'분기',Y:'연간 과제',
+ provisional:'잠정',unassigned:'미지정',noScore:'점수 없음',
+ r_met:'목표 달성',r_near:'목표 근접',r_below:'목표 미달',r_act:'조치 필요',
+ s_ok:'완료',s_partial:'일부 누락(잠정)',s_missing:'데이터 없음',s_check:'입력 확인',s_na:'해당없음',s_notarget:'목표 미설정',s_notdue:'평가 전',
+ p_reported:'보고',p_missing:'누락',p_invalid:'확인 필요',p_na:'해당없음',p_future:'기준월 이후',
+ period:'기간',note:'근거 / 비고',value:'입력값',ytd:'누적(YTD)',
+ dept:'부서',kpi:'KPI',code:'코드',name:'KPI명',add:'추가',edit:'수정',del:'삭제',dup:'복제',save:'저장',cancel:'취소',close:'닫기',
+ addKpi:'KPI 추가',addDept:'부서 추가',addPerson:'담당자 추가',editKpi:'KPI 수정',editDept:'부서 수정',editPerson:'담당자 수정',
+ nameKo:'이름 (한국어)',nameEn:'이름 (English)',numKo:'분자 항목 (한)',numEn:'분자 항목 (EN)',denKo:'분모 항목 (한)',denEn:'분모 항목 (EN)',defKo:'측정 기준 (한)',defEn:'측정 기준 (EN)',
+ calc:'계산 방식',c_ratio:'비율: Σ분자 ÷ Σ분모',c_accuracy:'정확도: MAX(0, 1 − Σ오차 ÷ Σ기준)',c_snapshot:'시점값: 최근 보고 기간 분자 ÷ 분모',c_direct:'직접 입력값',
+ agg:'직접 입력 집계',a_latest:'최근 값',a_avg:'평균',a_sum:'합계',
+ u_pct:'% (비율)',u_index:'지수 (x)',u_num:'숫자',u_usd:'USD',active:'사용',
+ weightSum:'가중치 합계',weightBad:'부서 내 KPI 가중치 합계는 100%여야 합니다',deptWeight:'부서 가중치',deptWeightHint:'전사 점수 계산 시 부서 비중 (상대값, 자동 정규화)',
+ approval:'목표 승인',draft:'초안',approved:'승인',approvedBy:'승인자',approvedAt:'승인일',
+ personName:'이름',title:'직책',email:'이메일',kpiOwned:'담당 KPI',
+ sampleBanner:'아직 입력된 실적이 없습니다. 화면 구성을 먼저 보려면 샘플 데이터를 불러오세요.',loadSample:'샘플 데이터 보기',clearYear:'이 연도 실적 모두 지우기',sampleOn:'⚠ 현재 연도에 샘플 데이터가 들어있습니다',
+ settings:'평가 설정',maxPts:'KPI 만점',bands:'등급 기준 (점수 이상)',dataMgmt:'데이터 관리',
+ expXlsx:'엑셀로 내보내기 (결과 + 계산식 + 원자료)',impXlsx:'엑셀 템플릿 가져오기 (JNFAM_Departmental_KPI_Evaluation 양식)',expJson:'백업 파일 저장 (JSON)',impJson:'백업 파일 불러오기',resetTpl:'KPI 구성 초기화 (기본 24개)',
+ storageNote:'로컬 모드: 데이터가 이 브라우저에만 저장됩니다 (FIREBASE_CONFIG 미입력).',storageCloud:'Firebase 연결됨: 모든 사용자가 같은 데이터를 실시간으로 봅니다. 연도·기준월·언어 선택은 사용자별로 따로 저장됩니다.',lastBy:'수정자',
+ methodTitle:'계산 규칙',deptCalc:'부서 점수 계산',companyCalc:'전사 점수 계산',
+ m1t:'① 기간 실적',m1:'월간 KPI는 매월, 분기 KPI는 분기마다, 연간 과제는 1회 입력합니다. 기준월까지 종료된 기간만 평가에 반영됩니다 (분기는 분기 마지막 달, 연간은 12월 기준).',
+ m2t:'② 누적(YTD) 실적',m2:'비율형은 월별 %를 평균하지 않고 Σ분자 ÷ Σ분모로 계산합니다. 정확도형은 MAX(0, 1 − Σ오차 ÷ Σ기준). 시점값형(예: 연체채권)은 가장 최근 보고 기간 값만 사용합니다.',
+ m3t:'③ 달성률',m3:'높을수록 좋음: 실적 ÷ 목표. 낮을수록 좋음: 목표 ÷ 실적 (실적이 0이면 100%). 달성률은 100%를 넘을 수 있으나 점수는 만점에서 상한.',
+ m4t:'④ KPI 점수 · 가중 점수',m4:'KPI 점수 = MIN(100%, 달성률) × 만점. 가중 점수 = KPI 점수 × KPI 가중치.',
+ m5t:'⑤ 부서 점수',m5:'부서 점수 = Σ가중 점수 ÷ Σ반영 가중치. 해당없음(0/0)·목표 미설정·평가 전 KPI는 반영 가중치에서 빠지며, 누락 기간이 있으면 "잠정"으로 표시합니다.',
+ m6t:'⑥ 빈칸 · 0 · 해당없음',m6:'빈칸 = 미입력(누락). 분모>0, 분자=0 은 실제 0 실적. 분자·분모 모두 0 = 활동 없음(해당없음). 분자>0 인데 분모=0 이면 입력 확인 필요.',
+ howCalc:'계산 과정 보기',formulaStep:'산식',periodDetail:'기간별 상세',
+ noKpi:'조건에 맞는 KPI가 없습니다',confirmDel:'삭제하시겠습니까?',saved:'저장됨',imported:'가져오기 완료',
+ deptHasKpi:'이 부서에는 KPI가 있어 삭제할 수 없습니다. KPI를 먼저 옮기거나 삭제하세요.',
+ lastUpd:'최근 수정',filterDept:'부서',filterCycle:'주기',inScope:'반영',
+ exportNote:'모든 계산은 엑셀 파일에도 그대로 수식 문장으로 기록됩니다.',
+ t_kpis:'KPI 목록',t_people:'담당자 목록',deptOwner:'부서 책임자',
+ sumW:'Σ반영 가중치',sumWP:'Σ가중 점수',deptScore:'부서 점수',companyScore:'전사 점수',
+ notdueNote:'기준월 기준 아직 평가 기간이 끝나지 않음',
+},
+en:{appSub:'Departmental KPI evaluation · transparent scoring',year:'Year',through:'Through',ownerF:'Owner',all:'All',
+ tabDash:'Dashboard',tabEntry:'Data Entry',tabCalc:'Calculation',tabSetup:'KPI Setup',tabPeople:'Owners',tabData:'Settings & Data',
+ company:'Company KPI score',companyNote:'Weighted average of department scores × department weights',kpiCount:'KPIs evaluated',coverage:'Data coverage',metCount:'KPIs on target',actCount:'KPIs needing action',missingCount:'Missing periods',
+ deptScores:'Department scores',trend:'YTD score trend',trendNote:'Cumulative score as if each month were the reporting month',heat:'KPI × period heatmap',heatNote:'Each cell = KPI points for that period alone (monthly each month, quarterly at quarter-end, annual in Dec)',
+ score:'Score',weight:'Weight',target:'Target',actual:'Actual',attain:'Attainment',points:'KPI points',wpoints:'Wtd. points',status:'Status',owner:'Owner',cycle:'Cycle',dir:'Direction',unit:'Unit',
+ higher:'Higher is better',lower:'Lower is better',M:'Monthly',Q:'Quarterly',Y:'Annual task',
+ provisional:'Provisional',unassigned:'Unassigned',noScore:'No score',
+ r_met:'Target met',r_near:'Near target',r_below:'Below target',r_act:'Action required',
+ s_ok:'Complete',s_partial:'Partial (provisional)',s_missing:'No data',s_check:'Check input',s_na:'N/A',s_notarget:'No target',s_notdue:'Not yet due',
+ p_reported:'Reported',p_missing:'Missing',p_invalid:'Check',p_na:'N/A',p_future:'After cutoff',
+ period:'Period',note:'Evidence / note',value:'Value',ytd:'YTD',
+ dept:'Department',kpi:'KPI',code:'Code',name:'KPI name',add:'Add',edit:'Edit',del:'Delete',dup:'Duplicate',save:'Save',cancel:'Cancel',close:'Close',
+ addKpi:'Add KPI',addDept:'Add department',addPerson:'Add owner',editKpi:'Edit KPI',editDept:'Edit department',editPerson:'Edit owner',
+ nameKo:'Name (Korean)',nameEn:'Name (English)',numKo:'Numerator (KO)',numEn:'Numerator (EN)',denKo:'Denominator (KO)',denEn:'Denominator (EN)',defKo:'Measurement rule (KO)',defEn:'Measurement rule (EN)',
+ calc:'Calculation',c_ratio:'Ratio: Σnumerator ÷ Σdenominator',c_accuracy:'Accuracy: MAX(0, 1 − Σerror ÷ Σbase)',c_snapshot:'Snapshot: latest reported numerator ÷ denominator',c_direct:'Direct value',
+ agg:'Direct value aggregation',a_latest:'Latest',a_avg:'Average',a_sum:'Sum',
+ u_pct:'% (ratio)',u_index:'Index (x)',u_num:'Number',u_usd:'USD',active:'Active',
+ weightSum:'Weight total',weightBad:'KPI weights within a department must total 100%',deptWeight:'Department weight',deptWeightHint:'Share in the company score (relative, auto-normalized)',
+ approval:'Target approval',draft:'Draft',approved:'Approved',approvedBy:'Approved by',approvedAt:'Approval date',
+ personName:'Name',title:'Title',email:'Email',kpiOwned:'KPIs owned',
+ sampleBanner:'No results entered yet. Load sample data to preview the layout.',loadSample:'Load sample data',clearYear:'Clear all results for this year',sampleOn:'⚠ Sample data is loaded for this year',
+ settings:'Evaluation settings',maxPts:'Maximum KPI points',bands:'Rating bands (score at least)',dataMgmt:'Data management',
+ expXlsx:'Export to Excel (results + formulas + raw data)',impXlsx:'Import Excel template (JNFAM_Departmental_KPI_Evaluation format)',expJson:'Save backup (JSON)',impJson:'Load backup',resetTpl:'Reset KPI setup (default 24)',
+ storageNote:'Local mode: data is stored only in this browser (FIREBASE_CONFIG not set).',storageCloud:'Connected to Firebase: everyone sees the same data in real time. Year, reporting month and language are saved per user.',lastBy:'by',
+ methodTitle:'Scoring rules',deptCalc:'Department score calculation',companyCalc:'Company score calculation',
+ m1t:'① Period results',m1:'Monthly KPIs are entered each month, quarterly KPIs each quarter, annual tasks once. Only periods ending on or before the reporting month count (quarter = last month of quarter, annual = December).',
+ m2t:'② YTD actual',m2:'Ratios use Σnumerator ÷ Σdenominator, never an average of monthly %. Accuracy = MAX(0, 1 − Σerror ÷ Σbase). Snapshot KPIs (e.g., overdue AR) use only the latest reported period.',
+ m3t:'③ Attainment',m3:'Higher is better: actual ÷ target. Lower is better: target ÷ actual (actual 0 = 100%). Attainment may exceed 100%, but points are capped at the maximum.',
+ m4t:'④ KPI & weighted points',m4:'KPI points = MIN(100%, attainment) × max points. Weighted points = KPI points × KPI weight.',
+ m5t:'⑤ Department score',m5:'Department score = Σweighted points ÷ Σscored weight. N/A (0/0), no-target and not-yet-due KPIs are excluded from scored weight; missing periods make the score Provisional.',
+ m6t:'⑥ Blank · zero · N/A',m6:'Blank = missing. Denominator > 0 with numerator 0 is a real zero. Both 0 = no activity (N/A). Numerator > 0 with denominator 0 needs checking.',
+ howCalc:'Show calculation',formulaStep:'Formula',periodDetail:'Period detail',
+ noKpi:'No KPIs match the filter',confirmDel:'Delete this item?',saved:'Saved',imported:'Import complete',
+ deptHasKpi:'This department still has KPIs. Move or delete them first.',
+ lastUpd:'Last updated',filterDept:'Department',filterCycle:'Cycle',inScope:'In scope',
+ exportNote:'Every calculation is also written to the Excel file as a formula sentence.',
+ t_kpis:'KPI list',t_people:'Owner list',deptOwner:'Department head',
+ sumW:'Σscored weight',sumWP:'Σweighted points',deptScore:'Department score',companyScore:'Company score',
+ notdueNote:'Evaluation period has not ended as of the reporting month',
+}};
+let L='ko';
+const t=k=>(I[L][k]??I.ko[k]??k);
+const nm=o=>o?(L==='ko'?(o.ko||o.en):(o.en||o.ko)):'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+/* ============================================================
+   3. DEFAULT TEMPLATE (from JNFAM_Departmental_KPI_Evaluation_2027.xlsx)
+   ============================================================ */
+function K(code,dept,ko,en,w,target,dir,unit,calc,numKo,numEn,denKo,denEn,defKo,defEn){
+  return {id:code,code,dept,ko,en,weight:w,target,dir,unit,calc,agg:'latest',cycle:'M',numKo,numEn,denKo,denEn,defKo,defEn,owner:'',active:true};
+}
+function defaultDepts(){return [
+ {id:'SAL',code:'SAL',ko:'영업',en:'Sales'},{id:'PRD',code:'PRD',ko:'생산',en:'Production'},
+ {id:'LOG',code:'LOG',ko:'물류',en:'Logistics'},{id:'QC',code:'QC',ko:'품질(QC)',en:'QC'},
+ {id:'ACC',code:'ACC',ko:'회계',en:'Accounting'},{id:'EHS',code:'EHS',ko:'환경안전(EHS)',en:'EHS'}
+].map(d=>({...d,weight:1,owner:'',approval:'draft',approvedBy:'',approvedAt:''}))}
+function defaultKpis(){return [
+ K('SAL-01','SAL','매출 계획 달성률','Revenue plan achievement',.4,1,'higher','pct','ratio','순매출 (USD)','Net sales (USD)','승인 매출 계획 (USD)','Approved plan (USD)','인식된 순매출과 동일 고객/제품 범위의 승인 월간 매출 계획을 사용.','Use recognized net sales and the approved monthly sales plan for the same customer/product scope.'),
+ K('SAL-02','SAL','매출총이익률','Gross profit margin',.3,null,'higher','pct','ratio','매출총이익 (USD)','Gross profit (USD)','순매출 (USD)','Net sales (USD)','매출총이익 = 순매출 − 합의된 Landed COGS. 원가 범위를 일관되게 유지, 손실 허용. 목표는 경영진이 입력.','Gross profit = net sales less the agreed landed COGS. Keep the cost scope consistent and allow losses. Management must enter the target.'),
+ K('SAL-03','SAL','신규 사업 매출 달성률','New business revenue achievement',.2,1,'higher','pct','ratio','신규 사업 매출 (USD)','New business sales (USD)','승인 계획 (USD)','Approved plan (USD)','대상 신규 고객/제품은 연초에 합의. 인식 매출을 중복 없이 1회만 집계.','Agree eligible new customers/products before the year. Count recognized revenue once, without double counting.'),
+ K('SAL-04','SAL','수요 예측 정확도','Demand forecast accuracy',.1,.85,'higher','pct','accuracy','절대 오차 합 (kg)','Absolute errors (kg)','실제 수요 (kg)','Actual demand (kg)','예측 시점 고정. 고객·제품별 절대오차를 먼저 합산(과대·과소 상계 금지), 동일 kg 범위.','Freeze the forecast horizon. Sum absolute customer-product errors before aggregation, using the same kg scope.'),
+ K('PRD-01','PRD','생산 계획 준수율','Production schedule attainment',.3,.98,'higher','pct','ratio','납기 내 계획 생산량 (kg)','On-time scheduled kg','계획 생산량 (kg)','Scheduled kg','확정 일정 기준. 품목별 계획 수량까지만 인정, 계획 외 추가 생산 제외.','Use the frozen schedule. Cap on-time output at each planned item quantity. Exclude extra unplanned output.'),
+ K('PRD-02','PRD','원료 손실률','Material loss rate',.25,.005,'lower','pct','ratio','회피 가능 손실 (kg)','Avoidable loss (kg)','취급 물량 (kg)','Mass handled (kg)','이송·충전 수불 맞춤. 배합 투입, 비중, 샘플, 승인된 정상 손실 반영. kg과 L 혼용 금지.','Reconcile transfers and filling. Adjust for formulation additions, density, samples and approved normal losses. Do not combine kg and liters.'),
+ K('PRD-03','PRD','배치 1차 합격률','First-pass batch acceptance',.25,.99,'higher','pct','ratio','1차 합격 배치 수','First-pass batches','완료 배치 수','Completed batches','재작업 없이 합격한 배치만 집계. 실제 불합격은 그대로 기록.','Count batches accepted without rework. Preserve genuine failures and follow the approved disposition process.'),
+ K('PRD-04','PRD','가공비 지수','Conversion cost index',.2,1,'lower','index','ratio','실제 가공비 (USD)','Actual cost (USD)','허용 가공비 (USD)','Allowed cost (USD)','동일 가공비 범위. 허용 원가는 실제 생산량과 승인된 제품/포장 기준 반영 (변동 예산).','Same conversion-cost scope. Allowed cost reflects actual output and approved product/packaging standards.'),
+ K('LOG-01','LOG','정시·완전 납품률 (OTIF)','On-time in-full delivery (OTIF)',.35,.98,'higher','pct','ratio','OTIF 주문 수','OTIF orders','납기 도래 주문 수','Orders due','미납 주문 포함 모든 납기 도래 주문 집계. 약정 납기일·전량 기준.','Count every order due, including undelivered orders. Use the committed date and full required quantity.'),
+ K('LOG-02','LOG','재고 기록 정확도','Inventory record accuracy',.25,.995,'higher','pct','ratio','허용오차 내 기록 수','Accurate records','실사 기록 수','Records counted','SKU-Lot-위치 단위, 문서화된 허용오차. 수량·제품·Lot 추적성 확인.','Use SKU-lot-location records and a documented tolerance. Check quantity, product identity and lot traceability.'),
+ K('LOG-03','LOG','운임 지수','Freight cost index',.2,1,'lower','index','ratio','실제 운임 (USD)','Actual freight (USD)','허용 운임 (USD)','Allowed freight (USD)','실제·허용 운임을 동일 노선·운송수단·적재량·부대비용 범위로 맞춤.','Match actual and allowed freight to the same routes, mode, load size and accessorial scope.'),
+ K('LOG-04','LOG','무오류 납품률','Error-free delivery rate',.2,.995,'higher','pct','ratio','무오류 납품 수','Error-free deliveries','완료 납품 수','Completed deliveries','제품·수량·Lot·서류·운송 상태가 모두 요건 충족 시에만 무오류.','A delivery passes only if product, quantity, lot, documents and transport condition meet requirements.'),
+ K('QC-01','QC','분석 TAT 준수율','Analysis turnaround compliance',.3,.95,'higher','pct','ratio','기한 내 결과 발행 수','On-time results','기한 도래 의뢰 수','Requests due','미완료 의뢰 포함. 장비 측정이 아니라 검증된 결과 발행 기준.','Count all requests due, including open ones. Completion requires validated results, not only instrument runs.'),
+ K('QC-02','QC','실험실 귀책 재분석률','Lab-attributable repeat rate',.25,.02,'lower','pct','ratio','재분석 시료 수','Samples repeated','최초 분석 시료 수','Samples first tested','문서화된 실험실 오류로 인한 재분석만. 정당한 확인시험·실제 OOS 제외.','Count repeats caused by documented lab error. Exclude justified confirmation and genuine OOS.'),
+ K('QC-03','QC','고객불만/CAPA 기한 내 종결률','Complaint/CAPA closure on time',.25,.95,'higher','pct','ratio','검증된 기한 내 종결 수','Verified on-time closures','기한 도래 조치 수','Actions due','승인된 기한 기준. 증빙·유효성 검증 후에만 종결 인정.','Use approved due dates. Count closure only after evidence and effectiveness verification.'),
+ K('QC-04','QC','정확·승인된 CoA 발행률','Correct, authorized CoA release',.2,1,'higher','pct','ratio','적합 CoA 수','Conforming CoAs','발행 CoA 수','CoAs issued','승인 데이터·QC 관리 완료·내용 정확. 무단 발행은 중대 예외로 기록.','CoAs require authorized data, complete QC controls and correct content. Log unauthorized release as critical.'),
+ K('ACC-01','ACC','월 결산 적시 마감','Month-end close on time',.3,1,'higher','pct','ratio','기한 내 마감 (1/0)','On-time closes','마감 대상 (1)','Closes due','검토 완료된 마감을 기한 내 완료 시 1, 아니면 0. 마감 대상은 1.','Enter 1 or 0 for the reviewed close and 1 for the close due. Use the agreed deadline.'),
+ K('ACC-02','ACC','연체 매출채권 비율','Overdue receivables ratio',.25,.05,'lower','pct','snapshot','연체 AR (USD)','Overdue AR (USD)','총 AR (USD)','Total AR (USD)','기준월 말 잔액 시점값. 월별 합계나 평균이 아님.','Selected month-end overdue AR / total AR. Not a sum or average of monthly balances.'),
+ K('ACC-03','ACC','인보이스 정확도','Invoice accuracy',.25,.995,'higher','pct','ratio','정확 인보이스 수','Correct invoices','발행 인보이스 수','Invoices issued','회계 귀책 수정이 없는 인보이스. 고객 요청 상업적 변경은 제외.','Count invoices without accounting-attributable correction. Exclude customer-requested commercial changes.'),
+ K('ACC-04','ACC','현금 예측 정확도','Cash forecast accuracy',.2,.9,'higher','pct','accuracy','절대 오차 (USD)','Absolute errors (USD)','총 현금흐름 (USD)','Gross cash flow (USD)','오차 = |실제입금−예측입금| + |실제지급−예측지급|. 분모에 순현금 사용 금지.','Error = ABS(actual−forecast receipts) + ABS(actual−forecast payments). Never use net cash as denominator.'),
+ K('EHS-01','EHS','필수 안전교육 적기 이수율','Required safety training on time',.25,1,'higher','pct','ratio','적기 이수 건수','On-time assignments','이수 대상 건수','Assignments due','직원×과정 단위, 보수·신규 교육 포함, 기한 전 이수.','Count employee-course assignments, including refresher and new-hire, completed before the deadline.'),
+ K('EHS-02','EHS','법규 기한 준수율','Regulatory deadline compliance',.3,1,'higher','pct','ratio','기한 내 이행 건수','On-time obligations','이행 대상 건수','Obligations due','사업장 인허가·신고·법정 점검 대장 기준. 법정 기한 미준수는 항상 검토.','Use the site register of permits, filings and statutory checks. A missed legal deadline always requires review.'),
+ K('EHS-03','EHS','정기 안전점검 이행률','Planned safety inspections',.2,1,'higher','pct','ratio','완료 점검 수','Inspections completed','계획 점검 수','Inspections scheduled','저장·취급·비상설비 등 승인된 점검 일정 기준.','Use the approved inspection schedule for storage, handling and emergency equipment.'),
+ K('EHS-04','EHS','위험요인 조치 적기 완료율','Hazard action closure on time',.25,.95,'higher','pct','ratio','검증된 적기 조치 수','Verified on-time actions','조치 대상 수','Hazard actions due','위험도 기반 기한. 검증된 종결만 인정. 아차사고 보고는 장려.','Use risk-based deadlines. Count verified closure. Encourage near-miss and hazard reporting.'),
+]}
+function defaultState(){return {
+  v:1,lang:'ko',year:2027,through:12,maxPts:100,
+  bands:{met:100,near:90,below:80},
+  depts:defaultDepts(),kpis:defaultKpis(),people:[],
+  data:{},sample:{},updatedAt:new Date().toISOString()
+}}
+
+const CLOUD=!!(FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.databaseURL&&typeof firebase!=='undefined');
+const VIEW_KEY='jnfam_kpi_view';   // 연도·기준월·언어는 사람마다 따로 (공유 안 함)
+const View={
+  load(){try{return JSON.parse(localStorage.getItem(VIEW_KEY))||{}}catch(e){return {}}},
+  save(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({year:S.year,through:S.through,lang:L}))}catch(e){}}
+};
+let S=(CLOUD?null:Store.load())||defaultState();
+{const vw=View.load();if(vw.year)S.year=vw.year;if(vw.through)S.through=vw.through;if(vw.lang)S.lang=vw.lang}
+L=S.lang||'ko';
+let ui={tab:'dash',owner:'',fDept:'',fCycle:'',calcDept:''};
+
+/* ---------- writes ----------
+   cloud: only the changed paths are written (cell edits never overwrite other people's work)
+   local: whole state to localStorage */
+let db=null,auth=null,me=null,ready=!CLOUD,online=null;
+const clean=o=>JSON.parse(JSON.stringify(o??null));   // RTDB rejects undefined
+const userTag=()=>me?(me.email||me.displayName||me.uid):'';
+function save(paths){
+  S.updatedAt=new Date().toISOString();
+  if(!CLOUD){Store.save(S);return Promise.resolve()}
+  const u={};for(const [p,v] of Object.entries(paths))u[p]=clean(v);
+  u.updatedAt=S.updatedAt;u.updatedBy=userTag();
+  return db.ref(DB_ROOT).update(u).catch(err=>{alert((L==='ko'?'저장 실패: ':'Save failed: ')+err.message)});
+}
+const metaPaths=()=>({depts:S.depts,kpis:S.kpis,people:S.people,settings:{maxPts:S.maxPts,bands:S.bands}});
+const saveMeta=()=>save(metaPaths());
+function saveCell(kid,pk){const r=((S.data[S.year]||{})[kid]||{})[pk];return save({[`data/${S.year}/${kid}/${pk}`]:r&&Object.keys(r).length?r:null})}
+function saveView(){View.save();S.lang=L;if(!CLOUD)Store.save(S)}
+
+/* ---------- cloud: auth + realtime sync ---------- */
+function showLogin(msg){$('#login').classList.add('on');$('#loginErr').textContent=msg||''}
+function hideLogin(){$('#login').classList.remove('on')}
+function startCloud(){
+  firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.database();
+  db.ref('.info/connected').on('value',s=>{online=!!s.val();renderUser()});
+  auth.getRedirectResult().catch(e=>showLogin(e.message));
+  auth.onAuthStateChanged(u=>{
+    me=u;
+    if(!u){detach();showLogin();return}
+    hideLogin();attach();
+  });
+}
+function msProvider(){const p=new firebase.auth.OAuthProvider('microsoft.com');p.setCustomParameters({tenant:MS_TENANT,prompt:'select_account'});return p}
+function login(){
+  $('#loginErr').textContent='';
+  auth.signInWithPopup(msProvider()).catch(e=>{
+    if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(msProvider());
+    else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')showLogin(e.message);
+  });
+}
+function logout(){if(confirm(L==='ko'?'로그아웃할까요?':'Sign out?'))auth.signOut()}
+let rootRef=null,metaSig=null,pending=false,booted=false;
+function detach(){if(rootRef){rootRef.off();rootRef=null}ready=false;booted=false;metaSig=null}
+function attach(){
+  if(rootRef)return;
+  renderHeader();$('#view').innerHTML=`<div class="card empty">${L==='ko'?'데이터 불러오는 중…':'Loading…'}</div>`;
+  rootRef=db.ref(DB_ROOT);
+  rootRef.on('value',snap=>{
+    const v=snap.val();
+    if(!v||!v.init){seedCloud();return}
+    const sig=JSON.stringify([v.depts,v.kpis,v.people,v.settings]);
+    const metaChanged=sig!==metaSig;metaSig=sig;
+    applyRemote(v);ready=true;refreshUI(metaChanged);
+  },err=>{
+    $('#view').innerHTML=`<div class="card empty" style="color:var(--act)">${L==='ko'?'데이터 접근 권한이 없습니다 (보안 규칙 확인)':'No permission to read data (check security rules)'}<br><small>${esc(err.message)}</small></div>`;
+  });
+}
+function seedCloud(){ // first run on an empty database
+  if(seedCloud.busy)return;seedCloud.busy=true;
+  const local=Store.load();
+  const useLocal=local&&local.kpis&&local.kpis.length&&confirm(L==='ko'
+    ?'Firebase에 아직 데이터가 없습니다.\n이 브라우저에 저장된 기존 KPI 데이터를 올릴까요?\n(취소 = 기본 KPI 24개로 시작)'
+    :'The database is empty.\nUpload the KPI data saved in this browser?\n(Cancel = start with the default 24 KPIs)');
+  const src=useLocal?local:defaultState();
+  db.ref(DB_ROOT).set(clean({init:true,depts:src.depts,kpis:src.kpis,people:src.people||[],
+    settings:{maxPts:src.maxPts||100,bands:src.bands||{met:100,near:90,below:80}},
+    data:src.data||{},sample:src.sample||{},updatedAt:new Date().toISOString(),updatedBy:userTag()}))
+    .catch(e=>alert('Init error: '+e.message)).finally(()=>{seedCloud.busy=false});
+}
+function applyRemote(v){
+  const toArr=x=>Array.isArray(x)?x.filter(Boolean):x?Object.values(x):[];
+  S.depts=toArr(v.depts);S.kpis=toArr(v.kpis);S.people=toArr(v.people);
+  const st=v.settings||{};S.maxPts=st.maxPts||100;S.bands=st.bands||{met:100,near:90,below:80};
+  S.data=v.data||{};S.sample=v.sample||{};S.updatedAt=v.updatedAt||S.updatedAt;S.updatedBy=v.updatedBy||'';
+  if(ui.owner&&!S.people.some(p=>p.id===ui.owner))ui.owner='';
+}
+function busy(){
+  if($('#mask').classList.contains('on'))return true;
+  const a=document.activeElement;
+  return !!(a&&a.closest&&a.closest('#view')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
+}
+function refreshUI(metaChanged){
+  if(!booted){booted=true;render();return}
+  if(ui.tab==='entry'&&!metaChanged){softEntry();return}   // keep cursor while others type
+  if(busy()){pending=true;return}
+  render();
+}
+function softEntry(){
+  const a=document.activeElement;
+  document.querySelectorAll('[data-in]').forEach(el=>{
+    if(el===a)return;
+    const [kid,pk,f]=el.dataset.in.split('|');const k=S.kpis.find(x=>x.id===kid);if(!k)return;const r=rec(kid,pk);
+    const val=f==='note'?(r.note||''):f==='v'?(isNum(r.v)?(k.unit==='pct'?+(r.v*100).toFixed(6):r.v):''):(isNum(r[f])?r[f]:'');
+    if(String(el.value)!==String(val))el.value=val;
+  });
+  entryKpis().forEach(k=>refreshKpiLive(k.id));
+}
+function flushPending(){if(pending&&!busy()){pending=false;render()}}
+document.addEventListener('focusout',()=>setTimeout(flushPending,60));
+function renderUser(){
+  const box=$('#userBox');if(!box)return;
+  if(!CLOUD){box.innerHTML=`<span class="conn"><i></i>${L==='ko'?'로컬 모드':'Local mode'}</span>`;return}
+  if(!me){box.innerHTML='';return}
+  const st=online===false?'off':'on';
+  box.innerHTML=`<span class="conn ${st}" title="${esc(me.email||'')}"><i></i>${esc(me.displayName||me.email||'')}${online===false?(L==='ko'?' · 오프라인':' · offline'):''}</span><button class="btn sm ghost" data-act="logout">${L==='ko'?'로그아웃':'Sign out'}</button>`;
+}
+
+/* ============================================================
+   4. CALCULATION ENGINE  (single source of truth)
+   ============================================================ */
+const MON_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function periodsOf(cycle){
+  if(cycle==='Q')return [1,2,3,4].map(q=>({key:'Q'+q,end:q*3,lab:L==='ko'?q+'분기':'Q'+q}));
+  if(cycle==='Y')return [{key:'Y',end:12,lab:L==='ko'?'연간':'Annual'}];
+  return Array.from({length:12},(_,i)=>({key:'M'+(i+1),end:i+1,lab:L==='ko'?(i+1)+'월':MON_EN[i]}));
+}
+const yd=()=>(S.data[S.year]||(S.data[S.year]={}));
+const rec=(kid,pk)=>((S.data[S.year]||{})[kid]||{})[pk]||{};
+const isNum=v=>typeof v==='number'&&isFinite(v);
+
+function periodState(k,r,due){
+  if(!due)return 'future';
+  if(k.calc==='direct')return isNum(r.v)?'reported':'missing';
+  if(!isNum(r.n)||!isNum(r.d))return 'missing';
+  if(r.n<0||r.d<0)return 'invalid';
+  if(r.d===0){ if(r.n===0)return 'na'; return k.calc==='accuracy'?'reported':'invalid'; }
+  return 'reported';
+}
+function periodActual(k,r){
+  if(k.calc==='direct')return r.v;
+  if(k.calc==='accuracy')return r.d===0?0:Math.max(0,1-r.n/r.d);
+  return r.n/r.d;
+}
+function targetOk(k){return isNum(k.target)&&k.target>0}
+function scoreOf(k,actual){
+  if(!isNum(actual)||!targetOk(k))return {att:null,pts:null};
+  let att = k.dir==='lower' ? (actual===0?1:k.target/actual) : actual/k.target;
+  att=Math.max(0,att);
+  return {att,pts:Math.min(1,att)*S.maxPts};
+}
+function kpiResult(k,through){
+  through=through??S.through;
+  const ps=periodsOf(k.cycle).map(p=>{const r=rec(k.id,p.key);const due=p.end<=through;const st=periodState(k,r,due);
+    const a=st==='reported'?periodActual(k,r):null;const sc=scoreOf(k,a);return {...p,r,due,st,actual:a,...sc}});
+  const due=ps.filter(p=>p.due), R=due.filter(p=>p.st==='reported');
+  const cnt={due:due.length,rep:R.length,na:due.filter(p=>p.st==='na').length,miss:due.filter(p=>p.st==='missing').length,inv:due.filter(p=>p.st==='invalid').length};
+  let actual=null,SN=null,SD=null,used=[],isNA=false;
+  if(R.length){
+    if(k.calc==='ratio'||k.calc==='accuracy'){
+      SN=R.reduce((s,p)=>s+p.r.n,0);SD=R.reduce((s,p)=>s+p.r.d,0);used=R;
+      if(k.calc==='ratio'){ if(SD===0)isNA=true; else actual=SN/SD; }
+      else { if(SD===0){ if(SN===0)isNA=true; else actual=0;} else actual=Math.max(0,1-SN/SD); }
+    }else if(k.calc==='snapshot'){const p=R[R.length-1];used=[p];SN=p.r.n;SD=p.r.d;actual=SN/SD;}
+    else { // direct
+      const vs=R.map(p=>p.r.v);
+      if(k.agg==='sum'){actual=vs.reduce((a,b)=>a+b,0);used=R}
+      else if(k.agg==='avg'){actual=vs.reduce((a,b)=>a+b,0)/vs.length;used=R}
+      else {used=[R[R.length-1]];actual=used[0].r.v}
+    }
+  }
+  const {att,pts}=scoreOf(k,actual);
+  let status;
+  if(cnt.due===0)status='notdue';
+  else if(!targetOk(k))status='notarget';
+  else if(actual===null){
+    if(isNA||(cnt.rep===0&&cnt.na>0&&cnt.miss===0&&cnt.inv===0))status='na';
+    else status=cnt.inv?'check':'missing';
+  }
+  else if(cnt.inv>0)status='check';
+  else if(cnt.miss>0)status='partial';
+  else status='ok';
+  const coverage=cnt.due?(cnt.rep+cnt.na)/cnt.due:null;
+  const scored=pts!==null&&status!=='notdue'&&status!=='notarget'&&status!=='na';
+  return {k,ps,cnt,actual,SN,SD,used,att,pts,status,coverage,scored,wpts:scored?pts*k.weight:null};
+}
+function kpisOf(deptId){return S.kpis.filter(k=>k.dept===deptId&&k.active!==false)}
+function deptResult(d,through){
+  const rs=kpisOf(d.id).map(k=>kpiResult(k,through));
+  const wsum=rs.reduce((s,r)=>s+(+r.k.weight||0),0);
+  const sc=rs.filter(r=>r.scored);
+  const sw=sc.reduce((s,r)=>s+r.k.weight,0), swp=sc.reduce((s,r)=>s+r.wpts,0);
+  const score=sw>0?swp/sw:null;
+  const provisional=rs.some(r=>['partial','check','missing','notarget'].includes(r.status));
+  const covs=rs.filter(r=>r.coverage!==null);
+  const coverage=covs.length?covs.reduce((s,r)=>s+r.coverage,0)/covs.length:null;
+  return {d,rs,wsum,weightOk:Math.abs(wsum-1)<1e-6,sw,swp,score,provisional,coverage};
+}
+function companyResult(through){
+  const ds=S.depts.map(d=>deptResult(d,through));
+  const sc=ds.filter(x=>x.score!==null);
+  const tw=sc.reduce((s,x)=>s+(+x.d.weight||0),0);
+  const score=tw>0?sc.reduce((s,x)=>s+x.score*(+x.d.weight||0),0)/tw:null;
+  return {ds,score,tw,provisional:ds.some(x=>x.provisional)};
+}
+function rating(score){
+  if(!isNum(score))return {key:'none',lab:t('noScore')};
+  const b=S.bands; const p=score/S.maxPts*100;
+  if(p>=b.met)return {key:'met',lab:t('r_met')};
+  if(p>=b.near)return {key:'near',lab:t('r_near')};
+  if(p>=b.below)return {key:'below',lab:t('r_below')};
+  return {key:'act',lab:t('r_act')};
+}
+const RC={met:'#16a34a',near:'#65a30d',below:'#d97706',act:'#dc2626',none:'#cbd5e1'};
+
+/* ---------- formatting ---------- */
+function fA(k,v){ // actual / target formatted by unit
+  if(!isNum(v))return '–';
+  if(k.unit==='pct')return (v*100).toLocaleString(undefined,{maximumFractionDigits:v*100<10?2:1})+'%';
+  if(k.unit==='index')return v.toFixed(3)+'x';
+  if(k.unit==='usd')return '$'+Math.round(v).toLocaleString();
+  return v.toLocaleString(undefined,{maximumFractionDigits:2});
+}
+const fN=v=>isNum(v)?v.toLocaleString(undefined,{maximumFractionDigits:4}):'–';
+const fP=v=>isNum(v)?(v*100).toFixed(1)+'%':'–';
+const fS=v=>isNum(v)?v.toFixed(1):'–';
+const fW=v=>isNum(v)?(v*100).toLocaleString(undefined,{maximumFractionDigits:1})+'%':'–';
+const kName=k=>L==='ko'?(k.ko||k.en):(k.en||k.ko);
+const numL=k=>L==='ko'?(k.numKo||k.numEn||'분자'):(k.numEn||k.numKo||'Numerator');
+const denL=k=>L==='ko'?(k.denKo||k.denEn||'분모'):(k.denEn||k.denKo||'Denominator');
+const person=id=>S.people.find(p=>p.id===id);
+const pName=id=>{const p=person(id);return p?p.name:t('unassigned')};
+const deptOf=id=>S.depts.find(d=>d.id===id);
+function stChip(s){const m={ok:'met',partial:'warn',missing:'act',check:'act',na:'none',notarget:'warn',notdue:'none'};return `<span class="chip ${m[s]||'none'}">${t('s_'+s)}</span>`}
+function pChip(s){const m={reported:'met',missing:'act',invalid:'act',na:'none',future:'none'};return `<span class="chip ${m[s]}">${t('p_'+s)}</span>`}
+function rChip(score,prov){const r=rating(score);return `<span class="chip ${r.key}">${r.lab}${prov&&isNum(score)?' · '+t('provisional'):''}</span>`}
+
+/* ---------- formula text (transparency) ---------- */
+function actualFormula(res){
+  const k=res.k, V=x=>`<span class="v">${x}</span>`;
+  if(res.status==='notdue')return `<span class="k">${t('notdueNote')}</span>`;
+  if(!res.used.length&&res.actual===null){
+    return `<span class="k">${res.status==='na'?(L==='ko'?'분자·분모 모두 0 → 해당없음 (점수에서 제외)':'Both numerator and denominator 0 → N/A (excluded)'):(L==='ko'?'보고된 기간 없음':'No reported period')}</span>`;
+  }
+  const labs=res.used.map(p=>p.lab).join(', ');
+  const A=t('actual');
+  if(k.calc==='ratio'){
+    const ns=res.used.map(p=>fN(p.r.n)).join(' + '), ds=res.used.map(p=>fN(p.r.d)).join(' + ');
+    return `${A} = Σ${esc(numL(k))} ÷ Σ${esc(denL(k))}   <span class="k">[${labs}]</span>\n     = (${ns}) ÷ (${ds})\n     = ${V(fN(res.SN))} ÷ ${V(fN(res.SD))} = ${V(fA(k,res.actual))}`;
+  }
+  if(k.calc==='accuracy'){
+    return `${A} = MAX(0, 1 − Σ${esc(numL(k))} ÷ Σ${esc(denL(k))})   <span class="k">[${labs}]</span>\n     = MAX(0, 1 − ${V(fN(res.SN))} ÷ ${V(fN(res.SD))})${res.SD===0?(L==='ko'?'  ← 기준 0, 오차>0 → 0%':'  ← base 0 with error → 0%'):''}\n     = ${V(fA(k,res.actual))}`;
+  }
+  if(k.calc==='snapshot'){
+    return `${A} = ${L==='ko'?'최근 보고 기간':'Latest reported period'} (${labs}) ${esc(numL(k))} ÷ ${esc(denL(k))}\n     = ${V(fN(res.SN))} ÷ ${V(fN(res.SD))} = ${V(fA(k,res.actual))}   <span class="k">${L==='ko'?'(합계·평균 아님)':'(not a sum or average)'}</span>`;
+  }
+  const vs=res.used.map(p=>fA(k,p.r.v));
+  if(k.agg==='sum')return `${A} = Σ${t('value')} [${labs}] = ${vs.join(' + ')} = ${V(fA(k,res.actual))}`;
+  if(k.agg==='avg')return `${A} = ${t('a_avg')} [${labs}] = (${vs.join(' + ')}) ÷ ${vs.length} = ${V(fA(k,res.actual))}`;
+  return `${A} = ${t('a_latest')} (${labs}) = ${V(fA(k,res.actual))}`;
+}
+function scoreFormula(res){
+  const k=res.k,V=x=>`<span class="v">${x}</span>`;
+  if(!targetOk(k))return `<span class="k">${t('s_notarget')} → ${L==='ko'?'점수 산정 불가 (반영 가중치 제외)':'cannot score (excluded from scored weight)'}</span>`;
+  if(res.att===null)return `<span class="k">–</span>`;
+  let s='';
+  if(k.dir==='lower'){
+    s+= res.actual===0 ? `${t('attain')} = ${L==='ko'?'실적 0 → 100%':'actual 0 → 100%'}` :
+      `${t('attain')} = ${t('target')} ÷ ${t('actual')} = ${fA(k,k.target)} ÷ ${fA(k,res.actual)} = ${V(fP(res.att))}   <span class="k">(${t('lower')})</span>`;
+  }else{
+    s+=`${t('attain')} = ${t('actual')} ÷ ${t('target')} = ${fA(k,res.actual)} ÷ ${fA(k,k.target)} = ${V(fP(res.att))}   <span class="k">(${t('higher')})</span>`;
+  }
+  s+=`\n${t('points')} = MIN(100%, ${fP(res.att)}) × ${S.maxPts} = ${V(fS(res.pts))}`;
+  if(res.scored)s+=`\n${t('wpoints')} = ${fS(res.pts)} × ${fW(k.weight)} = ${V(fS(res.wpts))}`;
+  else s+=`\n<span class="k">${t('wpoints')}: ${L==='ko'?'반영 제외':'excluded'} (${t('s_'+res.status)})</span>`;
+  return s;
+}
+
+/* ============================================================
+   5. RENDER: header & tabs
+   ============================================================ */
+const TABS=[['dash','tabDash'],['entry','tabEntry'],['calc','tabCalc'],['setup','tabSetup'],['people','tabPeople'],['data','tabData']];
+function renderHeader(){
+  document.documentElement.lang=L;
+  $('#appSub').textContent=t('appSub');
+  $('#lblYear').textContent=t('year');$('#lblThrough').textContent=t('through');$('#lblOwnerF').textContent=t('ownerF');
+  const ys=new Set([S.year-1,S.year,S.year+1,...Object.keys(S.data).map(Number)]);
+  $('#selYear').innerHTML=[...ys].sort().map(y=>`<option ${y==S.year?'selected':''}>${y}</option>`).join('');
+  $('#selThrough').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}" ${i+1==S.through?'selected':''}>${L==='ko'?(i+1)+'월':MON_EN[i]}</option>`).join('');
+  $('#selOwner').innerHTML=`<option value="">${t('all')}</option>`+S.people.map(p=>`<option value="${p.id}" ${p.id===ui.owner?'selected':''}>${esc(p.name)}</option>`).join('');
+  document.querySelectorAll('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));
+  $('#tabs').innerHTML=TABS.map(([id,k])=>`<button data-tab="${id}" class="${ui.tab===id?'on':''}">${t(k)}</button>`).join('');
+  renderUser();
+}
+function $(s){return document.querySelector(s)}
+function render(){renderHeader();const v=$('#view');if(!ready)return;pending=false;
+  ({dash:renderDash,entry:renderEntry,calc:renderCalc,setup:renderSetup,people:renderPeople,data:renderData})[ui.tab](v);}
+const ownerMatch=k=>!ui.owner||k.owner===ui.owner||(deptOf(k.dept)||{}).owner===ui.owner;
+
+/* ---------- small visuals ---------- */
+function ring(score,size=120,stroke=12,prov=false){
+  const r=(size-stroke)/2,c=2*Math.PI*r,p=isNum(score)?Math.max(0,Math.min(1,score/S.maxPts)):0;const col=RC[rating(score).key];
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#eef2f7" stroke-width="${stroke}"/>
+  <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 ${size/2} ${size/2})" ${prov?'stroke-opacity=".75"':''}/>
+  <text x="50%" y="${size/2+(size>100?2:1)}" text-anchor="middle" dominant-baseline="middle" font-size="${size*.24}" font-weight="800" fill="#0f172a">${isNum(score)?score.toFixed(1):'–'}</text>
+  <text x="50%" y="${size/2+size*.2}" text-anchor="middle" font-size="${size*.09}" fill="#94a3b8">/ ${S.maxPts}</text></svg>`;
+}
+function trendChart(){
+  const T=S.through, W=720,H=260,pl=36,pr=14,pt=14,pb=28;
+  const DC=['#2563eb','#0891b2','#7c3aed','#db2777','#ea580c','#059669','#4f46e5','#ca8a04'];
+  const series=[];const comp=[];
+  const dsr=S.depts.map(()=>[]);
+  for(let m=1;m<=T;m++){const c=companyResult(m);comp.push(c.score);c.ds.forEach((x,i)=>dsr[i].push(x.score))}
+  const allV=[...comp,...dsr.flat()].filter(isNum);const mx=S.maxPts;
+  let lo=allV.length?Math.min(...allV):0;lo=Math.max(0,Math.floor((lo-5)/(mx/10))*(mx/10));if(lo>mx*.7)lo=mx*.7;
+  const X=m=>pl+(T<=1?(W-pl-pr)/2:(m-1)*(W-pl-pr)/(T-1)), Y=v=>pt+(1-(v-lo)/(mx-lo))*(H-pt-pb);
+  const path=arr=>{let s='',pen=false;arr.forEach((v,i)=>{if(isNum(v)){s+=(pen?'L':'M')+X(i+1).toFixed(1)+','+Y(v).toFixed(1);pen=true}else pen=false});return s};
+  let g='';
+  for(let i=0;i<=5;i++){const v=lo+(mx-lo)*i/5;const yy=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="#eef2f7"/><text x="${pl-6}" y="${yy+4}" text-anchor="end" font-size="10" fill="#94a3b8">${+v.toFixed(0)}</text>`}
+  const b=S.bands;[['near',b.near],['below',b.below]].forEach(([k,v])=>{const val=v/100*mx;if(val<lo)return;const yy=Y(val);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="${RC[k]}" stroke-dasharray="4 4" stroke-opacity=".6"/><text x="${W-pr}" y="${yy-3}" text-anchor="end" font-size="9.5" fill="${RC[k]}">${t('r_'+k)} ${v}</text>`});
+  for(let m=1;m<=T;m++)g+=`<text x="${X(m)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#94a3b8">${L==='ko'?m+'월':MON_EN[m-1]}</text>`;
+  S.depts.forEach((d,i)=>{const c=DC[i%DC.length];g+=`<path d="${path(dsr[i])}" fill="none" stroke="${c}" stroke-width="1.6" stroke-opacity=".75"/>`;
+    dsr[i].forEach((v,j)=>{if(isNum(v))g+=`<circle cx="${X(j+1)}" cy="${Y(v)}" r="2.5" fill="${c}"><title>${esc(nm(d))} ${j+1}: ${v.toFixed(1)}</title></circle>`})});
+  g+=`<path d="${path(comp)}" fill="none" stroke="#0f172a" stroke-width="3"/>`;
+  comp.forEach((v,j)=>{if(isNum(v))g+=`<circle cx="${X(j+1)}" cy="${Y(v)}" r="4" fill="#0f172a"><title>${t('company')} ${j+1}: ${v.toFixed(1)}</title></circle>`});
+  const leg=`<div class="legend" style="margin-top:8px"><span><i style="background:#0f172a"></i><b>${t('company')}</b></span>`+S.depts.map((d,i)=>`<span><i style="background:${DC[i%DC.length]}"></i>${esc(nm(d))}</span>`).join('')+`</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:300px">${g}</svg>${leg}`;
+}
+function heatColor(pts){if(!isNum(pts))return '#f8fafc';const r=rating(pts).key;return {met:'#bbf7d0',near:'#d9f99d',below:'#fde68a',act:'#fecaca'}[r]}
+
+/* ============================================================
+   6. DASHBOARD
+   ============================================================ */
+function hasAnyData(){const d=S.data[S.year];return d&&Object.values(d).some(o=>Object.keys(o).length)}
+function renderDash(v){
+  const C=companyResult();const all=C.ds.flatMap(x=>x.rs).filter(r=>ownerMatch(r.k));
+  const scored=all.filter(r=>r.scored), cov=all.filter(r=>r.coverage!==null);
+  const covAvg=cov.length?cov.reduce((s,r)=>s+r.coverage,0)/cov.length:null;
+  const met=scored.filter(r=>rating(r.pts).key==='met').length, act=scored.filter(r=>rating(r.pts).key==='act').length;
+  const miss=all.reduce((s,r)=>s+r.cnt.miss,0);
+  let h='';
+  if(!hasAnyData())h+=`<div class="banner"><span>💡 ${t('sampleBanner')}</span><button class="btn pri sm" data-act="sample">${t('loadSample')}</button></div>`;
+  else if(S.sample[S.year])h+=`<div class="banner"><span>${t('sampleOn')}</span><button class="btn sm danger" data-act="clearYear">${t('clearYear')}</button></div>`;
+  h+=`<div class="hero">
+   <div class="card ringbox" data-act="goCalc" style="cursor:pointer"><div class="sub" style="font-weight:700;margin-bottom:6px">${t('company')} · ${S.year} ${L==='ko'?S.through+'월 누적':'YTD '+MON_EN[S.through-1]}</div>${ring(C.score,170,16,C.provisional)}
+     <div style="margin-top:8px">${rChip(C.score,C.provisional)}</div><div class="muted" style="font-size:11.5px;margin-top:6px">${t('companyNote')}</div></div>
+   <div class="card"><div class="stats">
+     <div class="stat"><b>${scored.length}<small class="muted" style="font-size:14px"> / ${all.length}</small></b><span>${t('kpiCount')}</span></div>
+     <div class="stat"><b>${fP(covAvg)}</b><span>${t('coverage')}</span></div>
+     <div class="stat"><b style="color:var(--met)">${met}</b><span>${t('metCount')}</span></div>
+     <div class="stat"><b style="color:var(--act)">${act}</b><span>${t('actCount')}</span></div>
+     <div class="stat"><b style="color:${miss?'var(--below)':'inherit'}">${miss}</b><span>${t('missingCount')}</span></div>
+   </div>
+   <div style="padding:0 18px 16px"><h3 style="margin-bottom:2px">${t('trend')}</h3><div class="muted" style="font-size:12px">${t('trendNote')}</div>${trendChart()}</div></div>
+  </div>`;
+  h+=`<div class="row" style="margin:22px 0 10px;justify-content:space-between"><h2>${t('deptScores')}</h2>
+     <div class="legend"><span><i style="background:${RC.met}"></i>${t('r_met')} ≥${S.bands.met}</span><span><i style="background:${RC.near}"></i>${t('r_near')} ≥${S.bands.near}</span><span><i style="background:${RC.below}"></i>${t('r_below')} ≥${S.bands.below}</span><span><i style="background:${RC.act}"></i>${t('r_act')}</span></div></div>`;
+  h+=`<div class="grid depts">`+C.ds.map(x=>{
+    const rs=x.rs.filter(r=>ownerMatch(r.k));if(ui.owner&&!rs.length)return '';
+    return `<div class="card dcard" data-act="goCalc" data-dept="${x.d.id}">
+     <div class="dtop">${ring(x.score,92,10,x.provisional)}
+      <div style="flex:1;min-width:0"><div class="dname">${esc(nm(x.d))}</div>
+       <div style="margin:4px 0">${rChip(x.score,x.provisional)} ${x.weightOk?'':`<span class="chip act">${t('weightSum')} ${fW(x.wsum)}</span>`}</div>
+       <div class="muted" style="font-size:12px">${t('deptOwner')}: ${esc(pName(x.d.owner))} · ${t(x.d.approval==='approved'?'approved':'draft')}</div>
+       <div class="muted" style="font-size:11.5px;margin-top:4px">${t('coverage')} ${fP(x.coverage)}</div><div class="cov"><i style="width:${(x.coverage||0)*100}%"></i></div></div></div>
+     <div style="margin-top:12px">`+rs.map(r=>{const col=r.scored?RC[rating(r.pts).key]:'#cbd5e1';
+       return `<div class="kbar" title="${esc(kName(r.k))}"><span class="code">${esc(r.k.code)} <span class="cyc ${r.k.cycle}" style="font-size:9px;padding:0 4px">${r.k.cycle}</span></span>
+       <div><div style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(kName(r.k))} <span class="muted">· ${fW(r.k.weight)}</span></div><div class="track"><div class="fill" style="width:${r.scored?r.pts/S.maxPts*100:0}%;background:${col}"></div></div></div>
+       <b class="num" style="text-align:right;color:${r.scored?'inherit':'#94a3b8'};font-size:${r.scored?12:10.5}px">${r.scored?fS(r.pts):t('s_'+r.status)}</b></div>`}).join('')+`</div></div>`}).join('')+`</div>`;
+  // heatmap
+  const cols=Array.from({length:12},(_,i)=>i+1);
+  h+=`<div class="card pad" style="margin-top:22px"><h3 style="margin-bottom:2px">${t('heat')}</h3><div class="muted" style="font-size:12px;margin-bottom:10px">${t('heatNote')}</div><div class="tblwrap"><table class="heat"><tr><th></th>${cols.map(m=>`<th style="${m>S.through?'color:#cbd5e1':''}">${L==='ko'?m+'월':MON_EN[m-1]}</th>`).join('')}<th>${t('ytd')}</th></tr>`;
+  C.ds.forEach(x=>{const rs=x.rs.filter(r=>ownerMatch(r.k));if(!rs.length)return;
+    h+=`<tr><td class="lab" colspan="14" style="background:#f8fafc;font-weight:800;height:26px">${esc(nm(x.d))}</td></tr>`;
+    rs.forEach(r=>{h+=`<tr><td class="lab">${esc(r.k.code)} · ${esc(kName(r.k))}</td>`+cols.map(m=>{const p=r.ps.find(p=>p.end===m);
+      if(!p)return `<td style="background:#fff;color:#e2e8f0">·</td>`;
+      if(!p.due)return `<td style="background:#fafafa;color:#cbd5e1">${p.st==='future'&&isNum(p.r.n??p.r.v)?'○':''}</td>`;
+      if(p.st!=='reported')return `<td style="background:${p.st==='na'?'#f1f5f9':'#fff1f2'};color:${p.st==='na'?'#94a3b8':'#e11d48'}" title="${t('p_'+p.st)}">${p.st==='na'?'N/A':p.st==='missing'?'!':'?'}</td>`;
+      return `<td style="background:${heatColor(p.pts)}" title="${esc(p.lab)} ${t('actual')} ${fA(r.k,p.actual)}">${isNum(p.pts)?Math.round(p.pts):fA(r.k,p.actual)}</td>`}).join('')+
+      `<td style="background:${heatColor(r.scored?r.pts:null)};border-left:2px solid #fff">${r.scored?fS(r.pts):'–'}</td></tr>`})});
+  h+=`</table></div><div class="legend" style="margin-top:8px"><span><b style="color:#e11d48">!</b> ${t('p_missing')}</span><span><b style="color:#e11d48">?</b> ${t('p_invalid')}</span><span>N/A ${t('p_na')}</span><span>○ ${L==='ko'?'기준월 이후 입력됨':'Entered after cutoff'}</span></div></div>`;
+  v.innerHTML=h;
+}
+
+/* ============================================================
+   7. DATA ENTRY
+   ============================================================ */
+function filterBar(withCycle=true){
+  return `<div class="row noprint" style="margin-bottom:14px">
+   <label class="sub">${t('filterDept')}</label><select data-f="fDept"><option value="">${t('all')}</option>${S.depts.map(d=>`<option value="${d.id}" ${ui.fDept===d.id?'selected':''}>${esc(nm(d))}</option>`).join('')}</select>
+   ${withCycle?`<label class="sub">${t('filterCycle')}</label><select data-f="fCycle"><option value="">${t('all')}</option>${['M','Q','Y'].map(c=>`<option value="${c}" ${ui.fCycle===c?'selected':''}>${t(c)}</option>`).join('')}</select>`:''}
+  </div>`;
+}
+function entryKpis(){return S.kpis.filter(k=>k.active!==false&&ownerMatch(k)&&(!ui.fDept||k.dept===ui.fDept)&&(!ui.fCycle||k.cycle===ui.fCycle))}
+function renderEntry(v){
+  const ks=entryKpis();
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><h2>${t('tabEntry')}</h2><div class="sub">${L==='ko'?'노란 칸만 입력하세요. 분자·분모에는 % 가 아닌 원래 숫자(건수, kg, USD)를 입력합니다. 계산 결과는 즉시 갱신됩니다.':'Enter only the amber cells. Use raw numbers (counts, kg, USD), not percentages. Results update instantly.'}</div></div></div>`+filterBar();
+  if(!ks.length)h+=`<div class="card empty">${t('noKpi')}</div>`;
+  ks.forEach(k=>h+=kpiEntryCard(k));
+  v.innerHTML=h;
+}
+function kpiEntryCard(k){
+  const res=kpiResult(k);const d=deptOf(k.dept);const direct=k.calc==='direct';
+  const pctIn=direct&&k.unit==='pct';
+  let h=`<div class="card kcard" id="kc-${k.id}"><div class="khead"><div style="flex:1;min-width:260px">
+    <div class="row" style="gap:8px"><span class="chip blue">${esc(k.code)}</span><span class="cyc ${k.cycle}">${t(k.cycle)}</span><span class="t">${esc(kName(k))}</span></div>
+    <div class="kmeta"><span>${t('dept')}: <b>${esc(nm(d))}</b></span><span>${t('owner')}: <b>${esc(pName(k.owner))}</b></span><span>${t('weight')}: <b>${fW(k.weight)}</b></span><span>${t('target')}: <b>${targetOk(k)?fA(k,k.target):'<span style="color:var(--act)">'+t('s_notarget')+'</span>'}</b></span><span>${t(k.dir)}</span><span>${t('c_'+k.calc)}</span></div></div>
+    <div style="text-align:right" data-live="${k.id}|head">${liveHead(res)}</div></div>
+    ${(L==='ko'?k.defKo:k.defEn)?`<div class="kdef">📏 ${esc(L==='ko'?k.defKo||k.defEn:k.defEn||k.defKo)}</div>`:''}
+    <div class="tblwrap"><table><thead><tr><th>${t('period')}</th>${direct?`<th class="n">${t('value')}${pctIn?' (%)':''}</th>`:`<th class="n">${esc(numL(k))}</th><th class="n">${esc(denL(k))}</th>`}<th class="n">${t('actual')}</th><th class="n">${t('attain')}</th><th class="n">${t('points')}</th><th>${t('status')}</th><th style="width:30%">${t('note')}</th></tr></thead><tbody>`;
+  res.ps.forEach(p=>{
+    const r=p.r;const vv=x=>isNum(x)?x:'';
+    h+=`<tr class="${p.due?'':'future'}"><td><b>${p.lab}</b></td>`+
+     (direct?`<td class="n"><input class="cell" type="number" step="any" data-in="${k.id}|${p.key}|v" value="${isNum(r.v)?(pctIn?+(r.v*100).toFixed(6):r.v):''}"></td>`:
+      `<td class="n"><input class="cell" type="number" step="any" data-in="${k.id}|${p.key}|n" value="${vv(r.n)}"></td><td class="n"><input class="cell" type="number" step="any" data-in="${k.id}|${p.key}|d" value="${vv(r.d)}"></td>`)+
+     `<td class="n" data-live="${k.id}|${p.key}|a">${fA(k,p.actual)}</td><td class="n" data-live="${k.id}|${p.key}|t">${fP(p.att)}</td><td class="n" data-live="${k.id}|${p.key}|p">${fS(p.pts)}</td><td data-live="${k.id}|${p.key}|s">${pChip(p.st)}</td>
+     <td><input class="note" data-in="${k.id}|${p.key}|note" value="${esc(r.note||'')}"></td></tr>`;
+  });
+  h+=`<tr class="ytd"><td>${t('ytd')}</td>${direct?`<td class="n" data-live="${k.id}|y|n">${t('a_'+k.agg)}</td>`:`<td class="n" data-live="${k.id}|y|n">${fN(res.SN)}</td><td class="n" data-live="${k.id}|y|d">${fN(res.SD)}</td>`}
+    <td class="n" data-live="${k.id}|y|a">${fA(k,res.actual)}</td><td class="n" data-live="${k.id}|y|t">${fP(res.att)}</td><td class="n" data-live="${k.id}|y|p">${fS(res.pts)}</td><td data-live="${k.id}|y|s">${stChip(res.status)}</td><td></td></tr></tbody></table></div>
+    <div style="padding:10px 16px 14px"><div class="sub" style="font-weight:700;margin-bottom:4px">🧮 ${t('howCalc')}</div><div class="formula" data-live="${k.id}|f">${actualFormula(res)}\n${scoreFormula(res)}</div></div></div>`;
+  return h;
+}
+function liveHead(res){return `<div style="font-size:24px;font-weight:800" class="num">${res.scored?fS(res.pts):'–'}</div><div>${res.scored?rChip(res.pts,res.status==='partial'):stChip(res.status)}</div>`}
+function refreshKpiLive(kid){
+  const k=S.kpis.find(x=>x.id===kid);const res=kpiResult(k);
+  const set=(key,html)=>{const el=document.querySelector(`[data-live="${kid}|${key}"]`);if(el)el.innerHTML=html};
+  res.ps.forEach(p=>{set(p.key+'|a',fA(k,p.actual));set(p.key+'|t',fP(p.att));set(p.key+'|p',fS(p.pts));set(p.key+'|s',pChip(p.st))});
+  if(k.calc!=='direct'){set('y|n',fN(res.SN));set('y|d',fN(res.SD))}
+  set('y|a',fA(k,res.actual));set('y|t',fP(res.att));set('y|p',fS(res.pts));set('y|s',stChip(res.status));
+  set('head',liveHead(res));set('f',actualFormula(res)+'\n'+scoreFormula(res));
+}
+function onCellInput(el){
+  const [kid,pk,f]=el.dataset.in.split('|');const k=S.kpis.find(x=>x.id===kid);
+  const D=yd();D[kid]=D[kid]||{};const r=D[kid][pk]=D[kid][pk]||{};
+  if(f==='note'){r.note=el.value}
+  else{const raw=el.value.trim();if(raw===''){delete r[f]}else{let x=parseFloat(raw);if(f==='v'&&k.unit==='pct')x=x/100;if(isFinite(x))r[f]=x}}
+  r.at=new Date().toISOString();r.by=userTag();
+  if(!Object.keys(r).filter(x=>x!=='at'&&x!=='by').length)delete D[kid][pk];
+  saveCell(kid,pk);refreshKpiLive(kid);
+}
+
+/* ============================================================
+   8. CALCULATION (transparency) TAB
+   ============================================================ */
+function renderCalc(v){
+  const C=companyResult();
+  let h=`<h2>${t('tabCalc')}</h2><div class="sub" style="margin-bottom:14px">${S.year} · ${L==='ko'?S.through+'월 누적 기준':'YTD through '+MON_EN[S.through-1]} — ${L==='ko'?'모든 숫자가 어디서 왔는지 단계별로 보여줍니다.':'Every number traced step by step.'}</div>`;
+  h+=`<div class="card pad" style="margin-bottom:16px"><h3>${t('methodTitle')}</h3><div class="grid method">`+[1,2,3,4,5,6].map(i=>`<div class="card"><h4>${t('m'+i+'t')}</h4><div class="sub">${t('m'+i)}</div></div>`).join('')+`</div></div>`;
+  // company
+  const sc=C.ds.filter(x=>x.score!==null);
+  h+=`<div class="card pad" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3>${t('companyCalc')}</h3>${rChip(C.score,C.provisional)}</div>
+   <div class="tblwrap"><table><thead><tr><th>${t('dept')}</th><th class="n">${t('deptScore')}</th><th class="n">${t('deptWeight')}</th><th class="n">${L==='ko'?'정규화 비중':'Normalized'}</th><th class="n">${L==='ko'?'점수 × 가중치':'Score × weight'}</th></tr></thead><tbody>`+
+   C.ds.map(x=>`<tr><td><a href="#" data-act="calcDept" data-dept="${x.d.id}">${esc(nm(x.d))}</a></td><td class="n">${fS(x.score)}${x.provisional&&x.score!==null?' *':''}</td><td class="n">${fN(+x.d.weight)}</td><td class="n">${x.score!==null&&C.tw?fP(x.d.weight/C.tw):'–'}</td><td class="n">${x.score!==null?fS(x.score*x.d.weight):(L==='ko'?'제외':'excluded')}</td></tr>`).join('')+
+   `</tbody></table></div><div class="formula" style="margin-top:10px">${t('companyScore')} = Σ(${t('deptScore')} × ${t('deptWeight')}) ÷ Σ${t('deptWeight')}\n     = (${sc.map(x=>fS(x.score)+'×'+fN(+x.d.weight)).join(' + ')||'–'}) ÷ ${fN(C.tw)}\n     = <span class="v">${fS(C.score)}</span>${C.provisional?`   <span class="k">* ${t('provisional')}</span>`:''}</div></div>`;
+  // dept select
+  h+=`<div class="row noprint" style="margin-bottom:12px"><label class="sub">${t('dept')}</label><div class="seg">${S.depts.map(d=>`<button data-act="calcDept" data-dept="${d.id}" class="${(ui.calcDept||S.depts[0]?.id)===d.id?'on':''}">${esc(nm(d))}</button>`).join('')}</div></div>`;
+  const x=C.ds.find(x=>x.d.id===(ui.calcDept||S.depts[0]?.id));
+  if(x)h+=deptCalcCard(x);
+  v.innerHTML=h;
+}
+function deptCalcCard(x){
+  let h=`<div class="card pad"><div class="row" style="justify-content:space-between"><h3>${t('deptCalc')} — ${esc(nm(x.d))}</h3><div>${rChip(x.score,x.provisional)}</div></div>
+  ${x.weightOk?'':`<div class="chip act" style="margin-bottom:8px">${t('weightBad')} (${fW(x.wsum)})</div>`}
+  <div class="tblwrap"><table><thead><tr><th>${t('code')}</th><th>${t('name')}</th><th>${t('owner')}</th><th class="n">${t('weight')}</th><th class="n">${t('target')}</th><th class="n">${t('actual')}</th><th class="n">${t('attain')}</th><th class="n">${t('points')}</th><th class="n">${t('wpoints')}</th><th>${t('status')}</th></tr></thead><tbody>`+
+  x.rs.map(r=>`<tr><td><b>${esc(r.k.code)}</b> <span class="cyc ${r.k.cycle}">${r.k.cycle}</span></td><td>${esc(kName(r.k))}</td><td>${esc(pName(r.k.owner))}</td><td class="n">${fW(r.k.weight)}</td><td class="n">${targetOk(r.k)?fA(r.k,r.k.target):'–'}</td><td class="n">${fA(r.k,r.actual)}</td><td class="n">${fP(r.att)}</td><td class="n">${fS(r.pts)}</td><td class="n"><b>${r.scored?fS(r.wpts):'–'}</b></td><td>${stChip(r.status)}</td></tr>`).join('')+
+  `<tr class="ytd"><td colspan="3">Σ</td><td class="n">${fW(x.wsum)}</td><td colspan="4" class="n">${t('sumW')} = ${fW(x.sw)}</td><td class="n">${fS(x.swp)}</td><td></td></tr></tbody></table></div>
+  <div class="step"><div class="no">Σ</div><div class="formula">${t('deptScore')} = ${t('sumWP')} ÷ ${t('sumW')}\n     = (${x.rs.filter(r=>r.scored).map(r=>fS(r.pts)+'×'+fW(r.k.weight)).join(' + ')||'–'}) ÷ ${fW(x.sw)}\n     = ${fS(x.swp)} ÷ ${x.sw.toFixed(4)} = <span class="v">${fS(x.score)}</span>${x.provisional?`   <span class="k">(${t('provisional')})</span>`:''}</div></div>
+  <h3 style="margin-top:18px">${t('periodDetail')}</h3>`;
+  x.rs.forEach(r=>{
+    const k=r.k,direct=k.calc==='direct';
+    h+=`<details class="kd"><summary><b>${esc(k.code)}</b> ${esc(kName(k))} <span style="margin-left:auto" class="num">${r.scored?fS(r.pts):'–'}</span> ${stChip(r.status)}</summary>
+    <div style="padding:0 0 14px 20px"><div class="step"><div class="no">1</div><div><div class="sub">${t('m1t')} · ${t(k.cycle)}</div>
+     <div class="tblwrap"><table><thead><tr><th>${t('period')}</th>${direct?`<th class="n">${t('value')}</th>`:`<th class="n">${esc(numL(k))}</th><th class="n">${esc(denL(k))}</th>`}<th class="n">${t('actual')}</th><th>${t('status')}</th><th>${t('inScope')}</th><th>${t('note')}</th></tr></thead><tbody>`+
+     r.ps.map(p=>`<tr class="${p.due?'':'future'}"><td>${p.lab}</td>${direct?`<td class="n">${fA(k,p.r.v)}</td>`:`<td class="n">${fN(p.r.n)}</td><td class="n">${fN(p.r.d)}</td>`}<td class="n">${fA(k,p.actual)}</td><td>${pChip(p.st)}</td><td>${r.used.includes(p)?'✔':''}</td><td class="muted">${esc(p.r.note||'')}</td></tr>`).join('')+
+     `</tbody></table></div></div></div>
+     <div class="step"><div class="no">2</div><div class="formula">${actualFormula(r)}</div></div>
+     <div class="step"><div class="no">3</div><div class="formula">${scoreFormula(r)}</div></div></div></details>`;
+  });
+  return h+`</div>`;
+}
+
+/* ============================================================
+   9. KPI SETUP
+   ============================================================ */
+function renderSetup(v){
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2>${t('tabSetup')}</h2><div class="sub">${L==='ko'?'부서·KPI를 추가/수정/삭제하고, 주기(월간·분기·연간 과제)와 담당자를 지정합니다.':'Add, edit or delete departments and KPIs; set cycle (monthly, quarterly, annual) and owners.'}</div></div>
+   <div class="row"><button class="btn" data-act="addDept">＋ ${t('addDept')}</button><button class="btn pri" data-act="addKpi">＋ ${t('addKpi')}</button></div></div>`;
+  S.depts.forEach(d=>{
+    const ks=S.kpis.filter(k=>k.dept===d.id);const ws=ks.filter(k=>k.active!==false).reduce((s,k)=>s+(+k.weight||0),0);const ok=Math.abs(ws-1)<1e-6;
+    h+=`<div class="card" style="margin-bottom:14px"><div class="khead" style="align-items:center"><div style="flex:1"><div class="row" style="gap:8px"><span class="t">${esc(nm(d))}</span><span class="chip blue">${esc(d.code)}</span>
+      <span class="chip ${d.approval==='approved'?'met':'warn'}">${t('approval')}: ${t(d.approval==='approved'?'approved':'draft')}${d.approval==='approved'&&d.approvedBy?' · '+esc(d.approvedBy):''}</span></div>
+      <div class="kmeta"><span>${t('deptOwner')}: <b>${esc(pName(d.owner))}</b></span><span>${t('deptWeight')}: <b>${fN(+d.weight)}</b></span><span>${t('weightSum')}: <b class="wsum ${ok?'ok':'bad'}">${fW(ws)} ${ok?'✓':'✕'}</b></span></div></div>
+      <button class="btn sm" data-act="editDept" data-id="${d.id}">${t('edit')}</button><button class="btn sm danger" data-act="delDept" data-id="${d.id}">${t('del')}</button><button class="btn sm pri" data-act="addKpi" data-dept="${d.id}">＋ KPI</button></div>
+      <div class="tblwrap"><table><thead><tr><th>${t('code')}</th><th>${t('name')}</th><th>${t('cycle')}</th><th>${t('owner')}</th><th>${t('calc')}</th><th>${t('dir')}</th><th class="n">${t('weight')}</th><th class="n">${t('target')}</th><th></th></tr></thead><tbody>`+
+      (ks.length?ks.map(k=>`<tr style="${k.active===false?'opacity:.45':''}"><td><b>${esc(k.code)}</b></td><td>${esc(kName(k))}<div class="muted" style="font-size:11.5px">${esc(numL(k))} / ${esc(denL(k))}</div></td><td><span class="cyc ${k.cycle}">${t(k.cycle)}</span></td><td>${esc(pName(k.owner))}</td><td style="font-size:12px">${t('c_'+k.calc)}</td><td style="font-size:12px">${t(k.dir)}</td><td class="n">${fW(k.weight)}</td><td class="n">${targetOk(k)?fA(k,k.target):'<span style="color:var(--act)">–</span>'}</td>
+       <td style="white-space:nowrap;text-align:right"><button class="btn sm" data-act="editKpi" data-id="${k.id}">${t('edit')}</button> <button class="btn sm ghost" data-act="dupKpi" data-id="${k.id}">${t('dup')}</button> <button class="btn sm danger ghost" data-act="delKpi" data-id="${k.id}">${t('del')}</button></td></tr>`).join(''):`<tr><td colspan="9" class="muted">–</td></tr>`)+
+      `</tbody></table></div>${ok?'':`<div style="padding:8px 16px;color:var(--act);font-size:12px">⚠ ${t('weightBad')}</div>`}</div>`;
+  });
+  v.innerHTML=h;
+}
+function opt(list,val){return list.map(([v,l])=>`<option value="${v}" ${String(val)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}
+function peopleOpts(val){return `<option value="">${t('unassigned')}</option>`+S.people.map(p=>`<option value="${p.id}" ${p.id===val?'selected':''}>${esc(p.name)}${p.title?' ('+esc(p.title)+')':''}</option>`).join('')}
+function kpiModal(k,isNew){
+  const pct=k.unit==='pct';
+  openModal(t(isNew?'addKpi':'editKpi'),`<div class="fgrid">
+   <div class="f"><label>${t('code')}</label><input id="m_code" value="${esc(k.code)}"></div>
+   <div class="f"><label>${t('dept')}</label><select id="m_dept">${opt(S.depts.map(d=>[d.id,nm(d)]),k.dept)}</select></div>
+   <div class="f"><label>${t('nameKo')}</label><input id="m_ko" value="${esc(k.ko)}"></div>
+   <div class="f"><label>${t('nameEn')}</label><input id="m_en" value="${esc(k.en)}"></div>
+   <div class="f"><label>${t('cycle')}</label><select id="m_cycle">${opt([['M',t('M')],['Q',t('Q')],['Y',t('Y')]],k.cycle)}</select><div class="hint">${L==='ko'?'월간=12회, 분기=4회, 연간 과제=1회 입력':'Monthly = 12 entries, quarterly = 4, annual = 1'}</div></div>
+   <div class="f"><label>${t('owner')}</label><select id="m_owner">${peopleOpts(k.owner)}</select><div class="hint">${L==='ko'?'담당자 탭에서 사람을 먼저 등록하세요':'Register people in the Owners tab first'}</div></div>
+   <div class="f"><label>${t('calc')}</label><select id="m_calc">${opt(['ratio','accuracy','snapshot','direct'].map(c=>[c,t('c_'+c)]),k.calc)}</select></div>
+   <div class="f" id="w_agg"><label>${t('agg')}</label><select id="m_agg">${opt(['latest','avg','sum'].map(c=>[c,t('a_'+c)]),k.agg)}</select></div>
+   <div class="f"><label>${t('dir')}</label><select id="m_dir">${opt([['higher',t('higher')],['lower',t('lower')]],k.dir)}</select></div>
+   <div class="f"><label>${t('unit')}</label><select id="m_unit">${opt(['pct','index','num','usd'].map(u=>[u,t('u_'+u)]),k.unit)}</select></div>
+   <div class="f"><label>${t('weight')} (%)</label><input id="m_w" type="number" step="any" value="${isNum(k.weight)?+(k.weight*100).toFixed(6):''}"></div>
+   <div class="f"><label>${t('target')} <span id="m_tu">${pct?'(%)':''}</span></label><input id="m_t" type="number" step="any" value="${isNum(k.target)?(pct?+(k.target*100).toFixed(6):k.target):''}"><div class="hint">${L==='ko'?'% 단위면 98 = 98%':'For %, 98 means 98%'}</div></div>
+   <div class="f" data-nd><label>${t('numKo')}</label><input id="m_nk" value="${esc(k.numKo)}"></div><div class="f" data-nd><label>${t('numEn')}</label><input id="m_ne" value="${esc(k.numEn)}"></div>
+   <div class="f" data-nd><label>${t('denKo')}</label><input id="m_dk" value="${esc(k.denKo)}"></div><div class="f" data-nd><label>${t('denEn')}</label><input id="m_de" value="${esc(k.denEn)}"></div>
+   <div class="f full"><label>${t('defKo')}</label><textarea id="m_fk" rows="2">${esc(k.defKo)}</textarea></div>
+   <div class="f full"><label>${t('defEn')}</label><textarea id="m_fe" rows="2">${esc(k.defEn)}</textarea></div>
+   <div class="f"><label><input type="checkbox" id="m_act" ${k.active!==false?'checked':''} style="width:auto"> ${t('active')}</label></div>
+   <div class="f full"><label>${t('formulaStep')}</label><div class="formula" id="m_prev"></div></div></div>`,
+  ()=>{
+    const code=$('#m_code').value.trim();if(!code){alert(t('code'));return false}
+    if(S.kpis.some(x=>x.code===code&&x.id!==k.id)){alert((L==='ko'?'중복 코드: ':'Duplicate code: ')+code);return false}
+    const unit=$('#m_unit').value;const tv=$('#m_t').value.trim();const wv=$('#m_w').value.trim();
+    Object.assign(k,{code,dept:$('#m_dept').value,ko:$('#m_ko').value.trim(),en:$('#m_en').value.trim(),cycle:$('#m_cycle').value,owner:$('#m_owner').value,calc:$('#m_calc').value,agg:$('#m_agg').value,dir:$('#m_dir').value,unit,
+      weight:wv===''?0:parseFloat(wv)/100,target:tv===''?null:(unit==='pct'?parseFloat(tv)/100:parseFloat(tv)),numKo:$('#m_nk').value.trim(),numEn:$('#m_ne').value.trim(),denKo:$('#m_dk').value.trim(),denEn:$('#m_de').value.trim(),defKo:$('#m_fk').value.trim(),defEn:$('#m_fe').value.trim(),active:$('#m_act').checked});
+    if(isNew){k.id=uniqueId(code);S.kpis.push(k)}
+    saveMeta();toast(t('saved'));render();
+  });
+  const upd=()=>{const c=$('#m_calc').value,dir=$('#m_dir').value;$('#w_agg').style.display=c==='direct'?'':'none';document.querySelectorAll('[data-nd]').forEach(e=>e.style.display=c==='direct'?'none':'');
+    $('#m_tu').textContent=$('#m_unit').value==='pct'?'(%)':'';
+    const N=(L==='ko'?$('#m_nk').value:$('#m_ne').value)||(L==='ko'?'분자':'Numerator'),Dn=(L==='ko'?$('#m_dk').value:$('#m_de').value)||(L==='ko'?'분모':'Denominator');
+    let f={ratio:`${t('actual')} = Σ${N} ÷ Σ${Dn}`,accuracy:`${t('actual')} = MAX(0, 1 − Σ${N} ÷ Σ${Dn})`,snapshot:`${t('actual')} = ${L==='ko'?'최근 기간':'latest period'} ${N} ÷ ${Dn}`,direct:`${t('actual')} = ${t('a_'+$('#m_agg').value)}(${t('value')})`}[c];
+    f+=`\n${t('attain')} = `+(dir==='lower'?`${t('target')} ÷ ${t('actual')}`:`${t('actual')} ÷ ${t('target')}`)+`\n${t('points')} = MIN(100%, ${t('attain')}) × ${S.maxPts}\n${t('wpoints')} = ${t('points')} × ${t('weight')}`;
+    $('#m_prev').textContent=f};
+  ['m_calc','m_dir','m_unit','m_agg','m_nk','m_ne','m_dk','m_de'].forEach(id=>{$('#'+id).addEventListener('input',upd)});
+  // convert target display when unit toggles between pct and others
+  let lastUnit=k.unit;$('#m_unit').addEventListener('change',e=>{const el=$('#m_t');const x=parseFloat(el.value);if(isFinite(x)){if(lastUnit==='pct'&&e.target.value!=='pct')el.value=+(x/100).toFixed(8);else if(lastUnit!=='pct'&&e.target.value==='pct')el.value=+(x*100).toFixed(6)}lastUnit=e.target.value;upd()});
+  upd();
+}
+function uniqueId(base){let id=base.replace(/[^\w-]/g,'_')||'K';let i=1,c=id;while(S.kpis.some(k=>k.id===c)||S.depts.some(d=>d.id===c&&false))c=id+'_'+(++i);return c}
+function newKpi(dept){const d=dept||ui.fDept||S.depts[0]?.id;const dd=deptOf(d);const n=S.kpis.filter(k=>k.dept===d).length+1;
+  return {id:'',code:(dd?dd.code:'KPI')+'-'+String(n).padStart(2,'0'),dept:d,ko:'',en:'',weight:0,target:1,dir:'higher',unit:'pct',calc:'ratio',agg:'latest',cycle:'M',numKo:'',numEn:'',denKo:'',denEn:'',defKo:'',defEn:'',owner:'',active:true}}
+function deptModal(d,isNew){
+  openModal(t(isNew?'addDept':'editDept'),`<div class="fgrid">
+   <div class="f"><label>${t('code')}</label><input id="d_code" value="${esc(d.code)}"></div>
+   <div class="f"><label>${t('deptOwner')}</label><select id="d_owner">${peopleOpts(d.owner)}</select></div>
+   <div class="f"><label>${t('nameKo')}</label><input id="d_ko" value="${esc(d.ko)}"></div>
+   <div class="f"><label>${t('nameEn')}</label><input id="d_en" value="${esc(d.en)}"></div>
+   <div class="f"><label>${t('deptWeight')}</label><input id="d_w" type="number" step="any" value="${d.weight??1}"><div class="hint">${t('deptWeightHint')}</div></div>
+   <div class="f"><label>${t('approval')}</label><select id="d_ap">${opt([['draft',t('draft')],['approved',t('approved')]],d.approval)}</select></div>
+   <div class="f"><label>${t('approvedBy')}</label><input id="d_ab" value="${esc(d.approvedBy||'')}"></div>
+   <div class="f"><label>${t('approvedAt')}</label><input id="d_ad" type="date" value="${esc(d.approvedAt||'')}"></div></div>`,
+  ()=>{const code=$('#d_code').value.trim();if(!code)return false;
+    Object.assign(d,{code,owner:$('#d_owner').value,ko:$('#d_ko').value.trim(),en:$('#d_en').value.trim(),weight:parseFloat($('#d_w').value)||0,approval:$('#d_ap').value,approvedBy:$('#d_ab').value.trim(),approvedAt:$('#d_ad').value});
+    if(isNew){let id=code.replace(/[^\w-]/g,'_');while(S.depts.some(x=>x.id===id))id+='_';d.id=id;S.depts.push(d)}
+    saveMeta();toast(t('saved'));render()});
+}
+
+/* ============================================================
+   10. PEOPLE (owners)
+   ============================================================ */
+function renderPeople(v){
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2>${t('tabPeople')}</h2><div class="sub">${L==='ko'?'담당자를 등록하면 KPI·부서에 지정할 수 있고, 상단 "담당자" 필터로 본인 KPI만 볼 수 있습니다.':'Register owners to assign them to KPIs and departments; filter by owner in the header.'}</div></div><button class="btn pri" data-act="addPerson">＋ ${t('addPerson')}</button></div>`;
+  h+=`<div class="card"><div class="tblwrap"><table><thead><tr><th>${t('personName')}</th><th>${t('title')}</th><th>${t('dept')}</th><th>${t('email')}</th><th>${t('kpiOwned')}</th><th></th></tr></thead><tbody>`;
+  if(!S.people.length)h+=`<tr><td colspan="6" class="empty">${L==='ko'?'등록된 담당자가 없습니다':'No owners yet'}</td></tr>`;
+  S.people.forEach(p=>{const ks=S.kpis.filter(k=>k.owner===p.id);const ds=S.depts.filter(d=>d.owner===p.id);
+    h+=`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.title||'')}</td><td>${esc(nm(deptOf(p.dept)))}</td><td>${esc(p.email||'')}</td>
+    <td>${ds.map(d=>`<span class="chip blue">${esc(nm(d))} ${L==='ko'?'책임':'head'}</span> `).join('')}${ks.map(k=>`<span class="chip none" title="${esc(kName(k))}">${esc(k.code)}</span> `).join('')||(ds.length?'':'<span class="muted">–</span>')}</td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-act="editPerson" data-id="${p.id}">${t('edit')}</button> <button class="btn sm danger ghost" data-act="delPerson" data-id="${p.id}">${t('del')}</button></td></tr>`});
+  h+=`</tbody></table></div></div>`;
+  // quick assign
+  h+=`<div class="card pad" style="margin-top:16px"><h3>${L==='ko'?'KPI 담당자 빠른 지정':'Quick owner assignment'}</h3><div class="tblwrap"><table><thead><tr><th>${t('dept')}</th><th>${t('code')}</th><th>${t('name')}</th><th>${t('owner')}</th></tr></thead><tbody>`+
+   S.kpis.map(k=>`<tr><td>${esc(nm(deptOf(k.dept)))}</td><td><b>${esc(k.code)}</b></td><td>${esc(kName(k))}</td><td><select data-assign="${k.id}">${peopleOpts(k.owner)}</select></td></tr>`).join('')+`</tbody></table></div></div>`;
+  v.innerHTML=h;
+}
+function personModal(p,isNew){
+  openModal(t(isNew?'addPerson':'editPerson'),`<div class="fgrid">
+   <div class="f"><label>${t('personName')}</label><input id="p_n" value="${esc(p.name)}"></div>
+   <div class="f"><label>${t('title')}</label><input id="p_t" value="${esc(p.title||'')}"></div>
+   <div class="f"><label>${t('dept')}</label><select id="p_d"><option value="">–</option>${opt(S.depts.map(d=>[d.id,nm(d)]),p.dept)}</select></div>
+   <div class="f"><label>${t('email')}</label><input id="p_e" type="email" value="${esc(p.email||'')}"></div></div>`,
+  ()=>{const n=$('#p_n').value.trim();if(!n)return false;Object.assign(p,{name:n,title:$('#p_t').value.trim(),dept:$('#p_d').value,email:$('#p_e').value.trim()});
+    if(isNew){p.id='P'+uid();S.people.push(p)}saveMeta();toast(t('saved'));render()});
+}
+
+/* ============================================================
+   11. SETTINGS & DATA
+   ============================================================ */
+function renderData(v){
+  v.innerHTML=`<h2 style="margin-bottom:12px">${t('tabData')}</h2><div class="split">
+  <div class="card pad"><h3>${t('settings')}</h3><div class="fgrid">
+   <div class="f"><label>${t('year')}</label><input type="number" id="s_year" value="${S.year}"></div>
+   <div class="f"><label>${t('through')}</label><select id="s_th">${opt(Array.from({length:12},(_,i)=>[i+1,L==='ko'?(i+1)+'월':MON_EN[i]]),S.through)}</select></div>
+   <div class="f"><label>${t('maxPts')}</label><input type="number" id="s_max" value="${S.maxPts}"></div><div></div>
+   <div class="f full"><label>${t('bands')} (% ${L==='ko'?'of 만점':'of max'})</label><div class="row">
+     <span class="chip met">${t('r_met')}</span><input type="number" id="s_b1" value="${S.bands.met}" style="width:80px">
+     <span class="chip near">${t('r_near')}</span><input type="number" id="s_b2" value="${S.bands.near}" style="width:80px">
+     <span class="chip below">${t('r_below')}</span><input type="number" id="s_b3" value="${S.bands.below}" style="width:80px">
+     <span class="chip act">${t('r_act')} &lt; ${S.bands.below}</span></div></div></div>
+   <div style="margin-top:14px"><button class="btn pri" data-act="saveSettings">${t('save')}</button></div></div>
+  <div class="card pad"><h3>${t('dataMgmt')}</h3><div class="grid" style="gap:10px">
+   <button class="btn" data-act="expXlsx">⬇ ${t('expXlsx')}</button>
+   <button class="btn" data-act="impXlsx">⬆ ${t('impXlsx')}</button>
+   <button class="btn" data-act="expJson">💾 ${t('expJson')}</button>
+   <button class="btn" data-act="impJson">📂 ${t('impJson')}</button>
+   <hr style="border:0;border-top:1px solid var(--line);width:100%">
+   <button class="btn" data-act="sample">🧪 ${t('loadSample')}</button>
+   <button class="btn danger" data-act="clearYear">🗑 ${t('clearYear')} (${S.year})</button>
+   <button class="btn danger" data-act="resetTpl">↺ ${t('resetTpl')}</button>
+   <div class="muted" style="font-size:12px">${t(CLOUD?'storageCloud':'storageNote')}<br>${t('exportNote')}<br>${t('lastUpd')}: ${new Date(S.updatedAt).toLocaleString()}${S.updatedBy?' · '+t('lastBy')+' '+esc(S.updatedBy):''}</div></div></div></div>`;
+}
+
+/* ---------- Sample data ---------- */
+function loadSample(){
+  if(hasAnyData()&&!confirm(L==='ko'?'현재 연도 실적을 샘플로 덮어씁니다. 계속할까요?':'Overwrite this year\'s results with sample data?'))return;
+  let seed=7;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+  const D=S.data[S.year]={};const upto=Math.min(9,12);
+  S.kpis.forEach(k=>{D[k.id]={};periodsOf(k.cycle).forEach(p=>{if(p.end>upto&&k.cycle!=='Y')return;if(k.cycle==='Y'&&upto<12)return;
+    const base=k.unit==='usd'||/USD/.test(k.denEn)?Math.round(300000+rnd()*400000):Math.round(40+rnd()*160);
+    const tg=isNum(k.target)?k.target:(k.code==='SAL-02'?0.18:1);let n;
+    if(k.calc==='accuracy')n=Math.round(base*Math.max(0,(1-tg)+(rnd()-.45)*.12));
+    else if(k.dir==='lower')n=+(base*tg*(.75+rnd()*.6)).toFixed(2);
+    else n=Math.min(k.unit==='pct'&&tg<=1&&!/sales|plan/i.test(k.en)&&k.code!=='SAL-02'?base:Infinity,Math.round(base*tg*(.9+rnd()*.13)));
+    if(k.code==='ACC-01'){D[k.id][p.key]={n:rnd()>.15?1:0,d:1};return}
+    if(k.calc==='direct'){D[k.id][p.key]={v:+(tg*(.85+rnd()*.25)).toFixed(4)};return}
+    D[k.id][p.key]={n,d:base};
+    if(rnd()<.04)delete D[k.id][p.key];
+  })});
+  S.through=upto;S.sample[S.year]=true;save({[`data/${S.year}`]:D,[`sample/${S.year}`]:true});saveView();toast(L==='ko'?'샘플 데이터: 1~9월, 기준월 9월':'Sample data: Jan–Sep, cutoff Sep');render();
+}
+
+/* ---------- Excel export ---------- */
+function exportXlsx(){
+  if(typeof XLSX==='undefined'){alert('Excel library not loaded (offline?)');return}
+  const C=companyResult();const wb=XLSX.utils.book_new();const plain=s=>String(s).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+  const cp='© 2025–2026 Young Tai Kang. All rights reserved. Unauthorized use, copying, modification, or distribution without the written permission of Young Tai Kang is prohibited.';
+  const sum=[[`JNFAM KPI ${S.year} — ${t('through')} ${S.through}`],[],[t('dept'),t('deptScore'),t('deptWeight'),t('coverage'),t('status'),L==='ko'?'등급':'Rating',t('formulaStep')]];
+  C.ds.forEach(x=>sum.push([nm(x.d),x.score!==null?+x.score.toFixed(2):'',+x.d.weight,x.coverage!==null?+x.coverage.toFixed(4):'',x.provisional?t('provisional'):'',rating(x.score).lab,
+    `${fS(x.swp)} ÷ ${x.sw.toFixed(4)} = ${fS(x.score)}`]));
+  sum.push([],[t('companyScore'),C.score!==null?+C.score.toFixed(2):'','','',C.provisional?t('provisional'):'',rating(C.score).lab],[],[cp]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');
+  const kr=[[t('dept'),t('code'),t('name'),t('owner'),t('cycle'),t('calc'),t('dir'),t('weight'),t('target'),'ΣN','ΣD',t('actual'),t('attain'),t('points'),t('wpoints'),t('status'),t('coverage'),L==='ko'?'실적 산식':'Actual formula',L==='ko'?'점수 산식':'Score formula']];
+  C.ds.forEach(x=>x.rs.forEach(r=>kr.push([nm(x.d),r.k.code,kName(r.k),pName(r.k.owner),t(r.k.cycle),t('c_'+r.k.calc),t(r.k.dir),r.k.weight,r.k.target??'',r.SN??'',r.SD??'',r.actual??'',r.att??'',r.pts!==null?+r.pts.toFixed(2):'',r.wpts!==null?+r.wpts.toFixed(2):'',t('s_'+r.status),r.coverage??'',plain(actualFormula(r)).replace(/\n\s*/g,' '),plain(scoreFormula(r)).replace(/\n/g,' | ')])));
+  kr.push([],[cp]);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(kr),'KPI_Results');
+  const raw=[[t('dept'),t('code'),t('name'),t('period'),L==='ko'?'분자':'Numerator',L==='ko'?'분모':'Denominator',t('value'),t('actual'),t('status'),t('note')]];
+  S.kpis.forEach(k=>{const r=kpiResult(k);r.ps.forEach(p=>{if(!Object.keys(p.r).length)return;raw.push([nm(deptOf(k.dept)),k.code,kName(k),p.lab,p.r.n??'',p.r.d??'',p.r.v??'',p.actual??'',t('p_'+p.st),p.r.note||''])})});
+  raw.push([],[cp]);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(raw),'Raw_Data');
+  const st=[['id','code','dept','name_ko','name_en','cycle','calc','agg','dir','unit','weight','target','owner','num_ko','num_en','den_ko','den_en','rule_ko','rule_en','active']];
+  S.kpis.forEach(k=>st.push([k.id,k.code,k.dept,k.ko,k.en,k.cycle,k.calc,k.agg,k.dir,k.unit,k.weight,k.target??'',pName(k.owner),k.numKo,k.numEn,k.denKo,k.denEn,k.defKo,k.defEn,k.active!==false]));
+  st.push([],[cp]);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(st),'KPI_Setup');
+  XLSX.writeFile(wb,`JNFAM_KPI_${S.year}_M${String(S.through).padStart(2,'0')}.xlsx`);
+}
+/* ---------- Excel template import ---------- */
+function importXlsx(buf){
+  const wb=XLSX.read(buf,{type:'array'});let nKpi=0,nVal=0;
+  const sm=wb.Sheets['Summary'];
+  if(sm){const y=sm['C4']?.v,th=sm['F4']?.v;if(isNum(y))S.year=y;if(isNum(th)&&th>=1&&th<=12)S.through=th}
+  const D=S.data[S.year]=S.data[S.year]||{};
+  wb.SheetNames.forEach(sn=>{
+    if(sn==='Summary'||sn==='Guide')return;
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});
+    let dept=S.depts.find(d=>d.en.toLowerCase()===sn.toLowerCase()||d.code.toLowerCase()===sn.toLowerCase());
+    if(!dept){dept={id:sn.replace(/\W/g,'_'),code:sn.slice(0,4).toUpperCase(),ko:sn,en:sn,weight:1,owner:'',approval:'draft',approvedBy:'',approvedAt:''};S.depts.push(dept)}
+    // KPI table (code in col B, name C, weight D, target E)
+    rows.forEach((r,i)=>{const b=r[1];if(typeof b==='string'&&/^[A-Z]{2,4}-\d{2}$/.test(b.trim())){
+      let k=S.kpis.find(x=>x.code===b.trim());
+      if(!k){k=newKpi(dept.id);k.code=b.trim();k.id=uniqueId(k.code);k.en=r[2]||k.code;k.ko=r[2]||k.code;S.kpis.push(k)}
+      if(isNum(r[3]))k.weight=r[3];if(isNum(r[4]))k.target=r[4];nKpi++}});
+    // KPI blocks: "CODE  Name" header → +3 column header → +4..+15 months
+    rows.forEach((r,i)=>{const b=r[1];const m=typeof b==='string'&&b.match(/^([A-Z]{2,4}-\d{2})\s{1,}(.+)$/);if(!m)return;
+      const k=S.kpis.find(x=>x.code===m[1]);if(!k)return;const hdr=rows[i+3]||[];
+      if(hdr[3]&&!k.numEn)k.numEn=hdr[3];if(hdr[4]&&!k.denEn)k.denEn=hdr[4];
+      D[k.id]=D[k.id]||{};
+      for(let j=0;j<12;j++){const rr=rows[i+4+j]||[];const n=rr[3],d=rr[4],note=rr[2];
+        if(isNum(n)||isNum(d)||note){const o=D[k.id]['M'+(j+1)]=D[k.id]['M'+(j+1)]||{};if(isNum(n))o.n=n;if(isNum(d))o.d=d;if(note)o.note=String(note);nVal++}}});
+  });
+  save({...metaPaths(),[`data/${S.year}`]:S.data[S.year]});saveView();render();toast(`${t('imported')}: KPI ${nKpi}, ${L==='ko'?'입력 기간':'periods'} ${nVal}`);
+}
+
+/* ============================================================
+   12. MODAL / TOAST / EVENTS
+   ============================================================ */
+let modalSave=null;
+function openModal(title,body,onSave){modalSave=onSave;$('#modal').innerHTML=`<div class="mh"><h3>${esc(title)}</h3><button class="btn ghost" style="margin-left:auto" data-act="closeModal">✕</button></div><div class="mb">${body}</div><div class="mf"><button class="btn" data-act="closeModal">${t('cancel')}</button><button class="btn pri" data-act="saveModal">${t('save')}</button></div>`;$('#mask').classList.add('on')}
+function closeModal(){$('#mask').classList.remove('on');modalSave=null;setTimeout(flushPending,0)}
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tab]');if(tb){ui.tab=tb.dataset.tab;render();window.scrollTo(0,0);return}
+  const lb=e.target.closest('[data-l]');if(lb){L=S.lang=lb.dataset.l;saveView();render();return}
+  if(e.target===$('#mask')){closeModal();return}
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=a.dataset.id;
+  if(a.tagName==='A')e.preventDefault();
+  switch(act){
+    case 'closeModal':closeModal();break;
+    case 'login':login();break;
+    case 'logout':logout();break;
+    case 'saveModal':if(modalSave&&modalSave()!==false)closeModal();break;
+    case 'goCalc':ui.tab='calc';if(a.dataset.dept)ui.calcDept=a.dataset.dept;render();window.scrollTo(0,0);break;
+    case 'calcDept':ui.calcDept=a.dataset.dept;render();break;
+    case 'addKpi':kpiModal(newKpi(a.dataset.dept),true);break;
+    case 'editKpi':kpiModal(S.kpis.find(k=>k.id===id),false);break;
+    case 'dupKpi':{const k=JSON.parse(JSON.stringify(S.kpis.find(k=>k.id===id)));k.code+='-C';k.id='';kpiModal(k,true);break}
+    case 'delKpi':if(confirm(t('confirmDel'))){S.kpis=S.kpis.filter(k=>k.id!==id);const pp=metaPaths();Object.entries(S.data).forEach(([y,o])=>{if(o&&o[id]!==undefined){delete o[id];pp[`data/${y}/${id}`]=null}});save(pp);render()}break;
+    case 'addDept':deptModal({code:'',ko:'',en:'',weight:1,owner:'',approval:'draft'},true);break;
+    case 'editDept':deptModal(deptOf(id),false);break;
+    case 'delDept':if(S.kpis.some(k=>k.dept===id)){alert(t('deptHasKpi'));break}if(confirm(t('confirmDel'))){S.depts=S.depts.filter(d=>d.id!==id);saveMeta();render()}break;
+    case 'addPerson':personModal({name:'',title:'',dept:'',email:''},true);break;
+    case 'editPerson':personModal(person(id),false);break;
+    case 'delPerson':if(confirm(t('confirmDel'))){S.people=S.people.filter(p=>p.id!==id);S.kpis.forEach(k=>{if(k.owner===id)k.owner=''});S.depts.forEach(d=>{if(d.owner===id)d.owner=''});if(ui.owner===id)ui.owner='';saveMeta();render()}break;
+    case 'sample':loadSample();break;
+    case 'clearYear':if(confirm(t('clearYear')+'?')){delete S.data[S.year];delete S.sample[S.year];save({[`data/${S.year}`]:null,[`sample/${S.year}`]:null});render()}break;
+    case 'resetTpl':if(confirm(t('resetTpl')+'?')){S.kpis=defaultKpis();S.depts=defaultDepts();saveMeta();render()}break;
+    case 'saveSettings':{const y=parseInt($('#s_year').value);if(y>2000&&y<2200)S.year=y;S.through=+$('#s_th').value;S.maxPts=parseFloat($('#s_max').value)||100;
+      S.bands={met:+$('#s_b1').value,near:+$('#s_b2').value,below:+$('#s_b3').value};save({settings:{maxPts:S.maxPts,bands:S.bands}});saveView();toast(t('saved'));render();break}
+    case 'expXlsx':exportXlsx();break;
+    case 'impXlsx':$('#fileXlsx').click();break;
+    case 'expJson':download(`JNFAM_KPI_backup_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(S,null,1));break;
+    case 'impJson':$('#fileJson').click();break;
+  }
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='selYear'){S.year=+el.value;saveView();render();return}
+  if(el.id==='selThrough'){S.through=+el.value;saveView();render();return}
+  if(el.id==='selOwner'){ui.owner=el.value;render();return}
+  if(el.dataset.f){ui[el.dataset.f]=el.value;render();return}
+  if(el.dataset.assign){const k=S.kpis.find(x=>x.id===el.dataset.assign);k.owner=el.value;save({kpis:S.kpis});toast(t('saved'));return}
+  if(el.dataset.in){onCellInput(el);return}
+});
+$('#fileXlsx').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{importXlsx(new Uint8Array(r.result))}catch(err){alert('Import error: '+err.message)}};r.readAsArrayBuffer(f);e.target.value=''});
+$('#fileJson').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.kpis||!o.depts)throw new Error('format');
+    if(CLOUD&&!confirm(L==='ko'?'Firebase의 모든 KPI 데이터를 이 백업 파일로 덮어씁니다. 계속할까요?':'This will overwrite ALL KPI data in Firebase with the backup. Continue?'))return;
+    Object.assign(S,{depts:o.depts,kpis:o.kpis,people:o.people||[],maxPts:o.maxPts||100,bands:o.bands||S.bands,data:o.data||{},sample:o.sample||{}});
+    if(CLOUD)db.ref(DB_ROOT).set(clean({init:true,...metaPaths(),data:S.data,sample:S.sample,updatedAt:new Date().toISOString(),updatedBy:userTag()})).catch(e=>alert(e.message));else Store.save(S);
+    render();toast(t('imported'))}catch(err){alert('Import error: '+err.message)}};r.readAsText(f);e.target.value=''});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+if(CLOUD){showLogin();startCloud()}else render();
+</script>
+</body>
+</html>
